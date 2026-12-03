@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import type { Route } from '../App';
+import { useLang } from '../i18n';
+import { Logo } from './Ui';
+
+const LINKS: { route: Route; en: string; bn: string }[] = [
+  { route: 'home', en: 'Home', bn: 'হোম' },
+  { route: 'dashboard', en: 'Regulator', bn: 'নিয়ন্ত্রক' },
+  { route: 'trader', en: 'Trader', bn: 'ব্যবসায়ী' },
+  { route: 'barometer', en: 'Bazaar Barometer', bn: 'বাজার ব্যারোমিটার' },
+];
+
+export default function Nav({ route }: { route: Route }) {
+  const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="nav">
+      <a className="brand" href="#/" onClick={() => setOpen(false)}>
+        <Logo />
+        <span>
+          Bazaar<b>Pulse</b>
+        </span>
+      </a>
+
+      <button className="burger" aria-label="Menu" onClick={() => setOpen(!open)}>
+        <span />
+        <span />
+        <span />
+      </button>
+
+      <nav className={open ? 'links open' : 'links'}>
+        {LINKS.map((l) => (
+          <a
+            key={l.route}
+            href={l.route === 'home' ? '#/' : `#/${l.route}`}
+            className={route === l.route ? 'active' : ''}
+            onClick={() => setOpen(false)}
+          >
+            {t(l)}
+          </a>
+        ))}
+        <span className="pill sample">{t({ en: 'Sample data', bn: 'নমুনা ডেটা' })}</span>
+        <div className="toggle" role="group" aria-label="Language">
+          <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
+            EN
+          </button>
+          <button className={lang === 'bn' ? 'on' : ''} onClick={() => setLang('bn')}>
+            বাং
+          </button>
+        </div>
+      </nav>
+    </header>
+  );
+}
