@@ -90,8 +90,9 @@ The app uses hash routes (`#/dashboard`), so no redirect or rewrite rules are ne
 ## Team Harbinger
 
 <!-- Add member names, universities and GitHub usernames here -->
-- Member 1:
-- Member 2:
+- Member 1: SAMIEW MAHMUD KAVIEW
+- Member 2: MOHAMMAD MASHRAFI RAHMAN
+- Member 3: PROKRITI MARIOM
 
 ## License
 
