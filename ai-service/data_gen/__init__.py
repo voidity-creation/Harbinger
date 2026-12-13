@@ -1,0 +1,1 @@
+"""Synthetic data generator for BazaarPulse (Person B)."""
