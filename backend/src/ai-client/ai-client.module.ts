@@ -1,7 +1,10 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 16
- * Purpose: Global module providing AiClientService.
- * Connects: app.module.ts
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Global, Module } from '@nestjs/common';
+import { AiClientService } from './ai-client.service';
+
+/** Global: any module (jobs now, shock simulator on Dec 17) can inject AiClientService. */
+@Global()
+@Module({
+  providers: [AiClientService],
+  exports: [AiClientService],
+})
+export class AiClientModule {}
