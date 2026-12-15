@@ -1,7 +1,21 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 14
- * Purpose: GET /dashboard/overview, GET /dashboard/divisions?commodity= (role: regulator).
- * Connects: frontend Dashboard page
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { DashboardService } from './dashboard.service';
+
+@ApiTags('dashboard')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('regulator', 'admin')
+@Controller('dashboard')
+export class DashboardController {
+  constructor(private readonly dashboard: DashboardService) {}
+
+  /** GET /api/dashboard/overview (regulator) */
+  @Get('overview')
+  overview() {
+    return this.dashboard.overview();
+  }
+}

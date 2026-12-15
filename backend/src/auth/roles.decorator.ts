@@ -1,7 +1,6 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 14
- * Purpose: @Roles('regulator') decorator.
- * Connects: Used on controllers.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { SetMetadata } from '@nestjs/common';
+import { Role } from './auth.types';
+
+export const ROLES_KEY = 'roles';
+/** Usage: @Roles('trader') above a controller or route. */
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);

@@ -1,7 +1,20 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 14
- * Purpose: Blocks a route if the user's role is not allowed.
- * Connects: Applied with @UseGuards on controllers.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY } from './roles.decorator';
+import { AuthUser, Role } from './auth.types';
+
+/** Use after JwtAuthGuard. Blocks users whose role is not listed in @Roles(...). */
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const allowed = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [context.getHandler(), context.getClass()]);
+    if (!allowed || allowed.length === 0) return true;
+    const user: AuthUser | undefined = context.switchToHttp().getRequest().user;
+    if (!user || !allowed.includes(user.role)) {
+      throw new ForbiddenException('Your account is not allowed to use this');
+    }
+    return true;
+  }
+}

@@ -1,7 +1,10 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 13
- * Purpose: Global module that provides DbService to every other module.
- * Connects: Imported by app.module.ts.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Global, Module } from '@nestjs/common';
+import { DbService } from './db.service';
+
+// @Global: every module can inject DbService without importing DbModule again.
+@Global()
+@Module({
+  providers: [DbService],
+  exports: [DbService],
+})
+export class DbModule {}

@@ -1,7 +1,9 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 15
- * Purpose: Feature module.
- * Connects: app.module.ts
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Module } from '@nestjs/common';
+import { TraderController } from './trader.controller';
+import { TraderService } from './trader.service';
+
+@Module({
+  controllers: [TraderController],
+  providers: [TraderService],
+})
+export class TraderModule {}

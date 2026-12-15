@@ -1,7 +1,22 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 13
- * Purpose: Root module: imports every feature module below + ScheduleModule + ConfigModule.
- * Connects: Loaded by main.ts.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { DbModule } from './db/db.module';
+import { AuthModule } from './auth/auth.module';
+import { CommoditiesModule } from './commodities/commodities.module';
+import { TraderModule } from './trader/trader.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { HealthController } from './health/health.controller';
+
+// Root module. New feature modules (prices, alerts, shock, public, ai-client, jobs) get added here later.
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }), // reads backend/.env
+    DbModule,
+    AuthModule,
+    CommoditiesModule,
+    TraderModule,
+    DashboardModule,
+  ],
+  controllers: [HealthController],
+})
+export class AppModule {}
