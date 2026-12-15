@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Route } from '../App';
 import { useLang } from '../i18n';
 import { Logo } from './Ui';
+import { useAuth } from '../auth/AuthContext';
+import { USE_MOCK } from '../api/client';
 
 const LINKS: { route: Route; en: string; bn: string }[] = [
   { route: 'home', en: 'Home', bn: 'হোম' },
@@ -13,6 +15,7 @@ const LINKS: { route: Route; en: string; bn: string }[] = [
 export default function Nav({ route }: { route: Route }) {
   const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   return (
     <header className="nav">
@@ -40,7 +43,16 @@ export default function Nav({ route }: { route: Route }) {
             {t(l)}
           </a>
         ))}
-        <span className="pill sample">{t({ en: 'Sample data', bn: 'নমুনা ডেটা' })}</span>
+        {USE_MOCK && <span className="pill sample">{t({ en: 'Mock data', bn: 'নমুনা ডেটা' })}</span>}
+        {user ? (
+          <button className="nav-auth" onClick={() => { setOpen(false); logout(); }}>
+            {t({ en: 'Log out', bn: 'লগ আউট' })}
+          </button>
+        ) : (
+          <a href="#/login" className={route === 'login' ? 'active' : ''} onClick={() => setOpen(false)}>
+            {t({ en: 'Log in', bn: 'লগ ইন' })}
+          </a>
+        )}
         <div className="toggle" role="group" aria-label="Language">
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
             EN

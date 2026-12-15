@@ -1,18 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLang } from '../i18n';
-import {
-  COMMODITIES,
-  TRADER,
-  TRADER_FORECAST,
-  TRADER_LEDGER,
-  TRADER_STOCK,
-  type CommodityId,
-  type Movement,
-} from '../data';
+import { api } from '../api/endpoints';
+import type { Commodity, CreatedMovement, Movement, StockItem, TraderProfile } from '../api/types';
 import { Card, Tag } from '../components/Ui';
+import Loading from '../components/Loading';
+import ErrorBox from '../components/ErrorBox';
+import { useAuth } from '../auth/AuthContext';
 
 function newLotId() {
-  return `LOT-2612-${Math.floor(1000 + Math.random() * 9000)}`;
+  const d = new Date();
+  const yymm = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `LOT-${yymm}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 /** Decorative QR-style pattern generated from the lot ID (not a real QR code). */
@@ -33,79 +31,147 @@ function LotCode({ seed }: { seed: string }) {
   );
 }
 
+const HOLDER_TYPE = {
+  cold_storage: { en: 'Cold storage', bn: 'হিমাগার' },
+  importer: { en: 'Importer', bn: 'আমদানিকারক' },
+  wholesaler: { en: 'Wholesaler', bn: 'পাইকার' },
+  retailer: { en: 'Retailer', bn: 'খুচরা বিক্রেতা' },
+} as const;
+
 export default function Trader() {
-  const { t, n } = useLang();
-  const [stock, setStock] = useState<Record<CommodityId, number>>(TRADER_STOCK);
-  const [ledger, setLedger] = useState<Movement[]>(TRADER_LEDGER);
+  const { t, n, lang } = useLang();
+  const { user, logout } = useAuth();
+
+  // data from the backend
+  const [profile, setProfile] = useState<TraderProfile | null>(null);
+  const [commodities, setCommodities] = useState<Commodity[]>([]);
+  const [stock, setStock] = useState<StockItem[]>([]);
+  const [ledger, setLedger] = useState<Movement[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // form state
   const [dir, setDir] = useState<'in' | 'out'>('in');
-  const [commodity, setCommodity] = useState<CommodityId>('onion');
+  const [commodity, setCommodity] = useState('onion');
   const [qty, setQty] = useState('');
   const [party, setParty] = useState('');
   const [lot, setLot] = useState('');
-  const [error, setError] = useState<'' | 'qty' | 'over'>('');
-  const [receipt, setReceipt] = useState<Movement | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [receipt, setReceipt] = useState<CreatedMovement | null>(null);
 
-  const name = (id: CommodityId) => t(COMMODITIES.find((c) => c.id === id)!.name);
-  const partyLabel = (m: Movement) =>
-    m.party ||
-    (m.dir === 'in'
-      ? t({ en: 'Supplier (not specified)', bn: 'সরবরাহকারী (উল্লেখ নেই)' })
-      : t({ en: 'Buyer (not specified)', bn: 'ক্রেতা (উল্লেখ নেই)' }));
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [p, c, s, m] = await Promise.all([api.traderProfile(), api.commodities(), api.traderStock(), api.traderMovements()]);
+      setProfile(p);
+      setCommodities(c);
+      setStock(s);
+      setLedger(m);
+      if (c.length && !c.some((x) => x.id === commodity)) setCommodity(c[0].id);
+    } catch (err) {
+      setLoadError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [commodity]);
 
-  const submit = (e: FormEvent) => {
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const name = (id: string) => {
+    const c = commodities.find((x) => x.id === id);
+    return c ? (lang === 'bn' ? c.nameBn : c.nameEn) : id;
+  };
+  const stockOf = (id: string) => stock.find((s) => s.commodityId === id)?.stockT ?? 0;
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    setFormError('');
     const q = Number(qty);
     if (!q || q <= 0) {
-      setError('qty');
+      setFormError(t({ en: 'Enter a quantity above 0.', bn: '০-এর বেশি পরিমাণ লিখুন।' }));
       return;
     }
-    if (dir === 'out' && q > stock[commodity]) {
-      setError('over');
+    if (dir === 'out' && q > stockOf(commodity)) {
+      setFormError(
+        t({
+          en: `You only hold ${stockOf(commodity)} t of this item.`,
+          bn: `আপনার কাছে এই পণ্যের মাত্র ${n(stockOf(commodity))} টন আছে।`,
+        }),
+      );
       return;
     }
-    const m: Movement = {
-      lot: lot || newLotId(),
-      dir,
-      commodity,
-      qtyT: q,
-      date: '2026-12-03',
-      party,
-    };
-    setStock({ ...stock, [commodity]: stock[commodity] + (dir === 'in' ? q : -q) });
-    setLedger([m, ...ledger]);
-    setReceipt(m);
-    setQty('');
-    setParty('');
-    setLot('');
-    setError('');
+    setSaving(true);
+    try {
+      const created = await api.createMovement({
+        direction: dir,
+        commodityId: commodity,
+        qtyT: Math.round(q * 100) / 100,
+        lotCode: lot.trim() || undefined,
+        party: party.trim() || undefined,
+      });
+      setReceipt(created);
+      setQty('');
+      setParty('');
+      setLot('');
+      // refresh stock + ledger from the server so the screen shows the saved truth
+      const [s, m] = await Promise.all([api.traderStock(), api.traderMovements()]);
+      setStock(s);
+      setLedger(m);
+    } catch (err) {
+      setFormError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) return <div className="page"><Loading /></div>;
+  if (loadError) return <div className="page"><ErrorBox message={loadError} onRetry={load} /></div>;
+
+  const dateText = (iso: string) => new Date(iso).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
   return (
     <div className="page trader">
       <div className="page-head">
         <div>
           <div className="kicker">{t({ en: 'Trader portal · free for data contributors', bn: 'ব্যবসায়ী পোর্টাল · তথ্যদাতাদের জন্য বিনামূল্যে' })}</div>
-          <h1 className="h1">{t(TRADER.name)}</h1>
-          <div className="muted">{t(TRADER.place)}</div>
+          <h1 className="h1">{profile?.name}</h1>
+          <div className="muted">
+            {profile && t(HOLDER_TYPE[profile.holderType])} · {profile?.district}, {lang === 'bn' ? profile?.divisionBn : profile?.divisionEn} ·{' '}
+            {t({ en: 'Licence', bn: 'লাইসেন্স' })} {profile?.licenceNo}
+          </div>
         </div>
-        <Tag tone="g">✓ {t({ en: 'Verified trader', bn: 'যাচাইকৃত ব্যবসায়ী' })}</Tag>
+        <div className="head-right">
+          {profile?.isVerified && <Tag tone="g">✓ {t({ en: 'Verified trader', bn: 'যাচাইকৃত ব্যবসায়ী' })}</Tag>}
+          <span className="muted small">{user?.name}</span>
+          <button className="btn ghost sm" onClick={logout}>{t({ en: 'Log out', bn: 'লগ আউট' })}</button>
+        </div>
       </div>
 
       <div className="grid g3 mystock">
-        {COMMODITIES.map((c) => (
-          <Card key={c.id} className="mini-kpi">
-            <div className="kpi-name">{t(c.name)}</div>
-            <div className="kpi-val">
-              {n(stock[c.id])}
-              <small> {t({ en: 't', bn: 'টন' })}</small>
-            </div>
-            <div className="kpi-sub">
-              {TRADER_FORECAST[c.id] > 0
-                ? t({ en: `AI forecast: buyers need ~${TRADER_FORECAST[c.id]} t in 14 days`, bn: `এআই পূর্বাভাস: ১৪ দিনে ক্রেতাদের প্রায় ${n(TRADER_FORECAST[c.id])} টন লাগবে` })
-                : t({ en: 'Not traded by this account', bn: 'এই অ্যাকাউন্টে লেনদেন হয় না' })}
-            </div>
-          </Card>
-        ))}
+        {commodities.map((c) => {
+          const s = stock.find((x) => x.commodityId === c.id);
+          return (
+            <Card key={c.id} className="mini-kpi">
+              <div className="kpi-name">{name(c.id)}</div>
+              <div className="kpi-val">
+                {n(s?.stockT ?? 0, (s?.stockT ?? 0) % 1 ? 2 : 0)}
+                <small> {t({ en: 't', bn: 'টন' })}</small>
+              </div>
+              <div className="kpi-sub">
+                {s?.forecastDemandT14d != null
+                  ? t({ en: `AI forecast: buyers need ~${s.forecastDemandT14d} t in 14 days`, bn: `এআই পূর্বাভাস: ১৪ দিনে ক্রেতাদের প্রায় ${n(s.forecastDemandT14d)} টন লাগবে` })
+                  : s?.lastMovementAt
+                    ? `${t({ en: 'Last movement', bn: 'শেষ চলাচল' })}: ${dateText(s.lastMovementAt)}`
+                    : t({ en: 'No movements yet', bn: 'এখনো কোনো চলাচল নেই' })}
+              </div>
+            </Card>
+          );
+        })}
       </div>
 
       <div className="grid trader-main">
@@ -124,7 +190,7 @@ export default function Trader() {
             <label>
               {t({ en: 'Lot ID', bn: 'লট আইডি' })}
               <div className="row">
-                <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder="LOT-2612-xxxx" />
+                <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder={t({ en: 'Leave empty to auto-generate', bn: 'খালি রাখলে নিজে তৈরি হবে' })} />
                 <button type="button" className="btn ghost sm" onClick={() => setLot(newLotId())}>
                   ⌗ {t({ en: 'Scan QR', bn: 'QR স্ক্যান' })}
                 </button>
@@ -134,41 +200,28 @@ export default function Trader() {
             <div className="row2">
               <label>
                 {t({ en: 'Commodity', bn: 'পণ্য' })}
-                <select value={commodity} onChange={(e) => setCommodity(e.target.value as CommodityId)}>
-                  {COMMODITIES.map((c) => (
+                <select value={commodity} onChange={(e) => setCommodity(e.target.value)}>
+                  {commodities.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {t(c.name)}
+                      {name(c.id)} ({t({ en: 'holding', bn: 'মজুদ' })} {n(stockOf(c.id))} {t({ en: 't', bn: 'টন' })})
                     </option>
                   ))}
                 </select>
               </label>
               <label>
                 {t({ en: 'Quantity (tonnes)', bn: 'পরিমাণ (টন)' })}
-                <input type="number" min="0" step="0.1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" />
+                <input type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" />
               </label>
             </div>
 
             <label>
               {dir === 'in' ? t({ en: 'Received from', bn: 'যার কাছ থেকে পেয়েছেন' }) : t({ en: 'Sold / sent to', bn: 'যার কাছে বিক্রি / পাঠিয়েছেন' })}
-              <input
-                value={party}
-                onChange={(e) => setParty(e.target.value)}
-                placeholder={t({ en: 'e.g. Pabna farmer cluster #12', bn: 'যেমন: পাবনা কৃষক ক্লাস্টার #১২' })}
-              />
+              <input value={party} onChange={(e) => setParty(e.target.value)} placeholder={t({ en: 'e.g. Pabna farmer cluster #12', bn: 'যেমন: পাবনা কৃষক ক্লাস্টার #১২' })} />
             </label>
 
-            {error && (
-              <div className="err">
-                {error === 'qty'
-                  ? t({ en: 'Enter a quantity above 0.', bn: '০-এর বেশি পরিমাণ লিখুন।' })
-                  : t({
-                      en: `You only hold ${stock[commodity]} t of this item.`,
-                      bn: `আপনার কাছে এই পণ্যের মাত্র ${n(stock[commodity])} টন আছে।`,
-                    })}
-              </div>
-            )}
-            <button className="btn primary" type="submit">
-              {t({ en: 'Save to ledger', bn: 'খতিয়ানে সংরক্ষণ' })}
+            {formError && <div className="err">{formError}</div>}
+            <button className="btn primary" type="submit" disabled={saving}>
+              {saving ? t({ en: 'Saving…', bn: 'সংরক্ষণ হচ্ছে…' }) : t({ en: 'Save to ledger', bn: 'খতিয়ানে সংরক্ষণ' })}
             </button>
           </form>
         </Card>
@@ -179,22 +232,24 @@ export default function Trader() {
               <Tag tone="g">{t({ en: 'Digital stock receipt', bn: 'ডিজিটাল মজুদ রসিদ' })}</Tag>
               <div className="rc-body">
                 <div className="code-box">
-                  <LotCode seed={receipt.lot} />
+                  <LotCode seed={receipt.lotCode} />
                 </div>
                 <div>
-                  <div className="rc-lot">{receipt.lot}</div>
+                  <div className="rc-lot">{receipt.lotCode}</div>
                   <div className="rc-line">
-                    {receipt.dir === 'in' ? t({ en: 'Stock in', bn: 'মজুদ প্রবেশ' }) : t({ en: 'Stock out', bn: 'মজুদ বের' })} ·{' '}
-                    {name(receipt.commodity)} · {n(receipt.qtyT, receipt.qtyT % 1 ? 1 : 0)} {t({ en: 't', bn: 'টন' })}
+                    {receipt.direction === 'in' ? t({ en: 'Stock in', bn: 'মজুদ প্রবেশ' }) : t({ en: 'Stock out', bn: 'মজুদ বের' })} · {name(receipt.commodityId)} ·{' '}
+                    {n(receipt.qtyT, receipt.qtyT % 1 ? 2 : 0)} {t({ en: 't', bn: 'টন' })}
                   </div>
-                  <div className="rc-line muted">{partyLabel(receipt)}</div>
-                  <div className="rc-line muted">{t(TRADER.name)} · 03 Dec 2026</div>
+                  <div className="rc-line muted">{receipt.party || t({ en: 'Party not specified', bn: 'পক্ষ উল্লেখ নেই' })}</div>
+                  <div className="rc-line muted">
+                    {t({ en: 'Stock now', bn: 'এখন মজুদ' })}: {n(receipt.stockAfterT, receipt.stockAfterT % 1 ? 2 : 0)} {t({ en: 't', bn: 'টন' })} · {dateText(receipt.createdAt)}
+                  </div>
                 </div>
               </div>
               <p className="muted small">
                 {t({
-                  en: 'Recorded on the append-only ledger. Usable as proof of stock for bank loans (planned).',
-                  bn: 'পরিবর্তন-অযোগ্য খতিয়ানে সংরক্ষিত। ব্যাংক ঋণের জন্য মজুদের প্রমাণ হিসেবে ব্যবহারযোগ্য (পরিকল্পিত)।',
+                  en: `Saved as ledger entry #${receipt.id}. Entries can't be edited or deleted; a mistake is fixed with a new correcting entry.`,
+                  bn: `খতিয়ান এন্ট্রি #${n(receipt.id)} হিসেবে সংরক্ষিত। এন্ট্রি বদলানো বা মোছা যায় না; ভুল হলে নতুন সংশোধনী এন্ট্রি দিন।`,
                 })}
               </p>
             </div>
@@ -213,11 +268,12 @@ export default function Trader() {
       </div>
 
       <Card className="ledger">
-        <h3>{t({ en: 'Your recent movements', bn: 'আপনার সাম্প্রতিক চলাচল' })}</h3>
+        <h3>{t({ en: 'Your stock ledger', bn: 'আপনার মজুদ খতিয়ান' })}</h3>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
+                <th>#</th>
                 <th>{t({ en: 'Lot', bn: 'লট' })}</th>
                 <th>{t({ en: 'Date', bn: 'তারিখ' })}</th>
                 <th>{t({ en: 'Type', bn: 'ধরন' })}</th>
@@ -227,18 +283,24 @@ export default function Trader() {
               </tr>
             </thead>
             <tbody>
+              {ledger.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="muted">{t({ en: 'No entries yet.', bn: 'এখনো কোনো এন্ট্রি নেই।' })}</td>
+                </tr>
+              )}
               {ledger.map((m) => (
-                <tr key={m.lot + m.date + m.qtyT}>
-                  <td className="mono">{m.lot}</td>
-                  <td>{m.date}</td>
+                <tr key={m.id}>
+                  <td className="muted">{n(m.id)}</td>
+                  <td className="mono">{m.lotCode}</td>
+                  <td>{dateText(m.createdAt)}</td>
                   <td>
-                    <span className={m.dir === 'in' ? 'c-g' : 'c-a'}>
-                      {m.dir === 'in' ? `↓ ${t({ en: 'In', bn: 'প্রবেশ' })}` : `↑ ${t({ en: 'Out', bn: 'বের' })}`}
+                    <span className={m.direction === 'in' ? 'c-g' : 'c-a'}>
+                      {m.direction === 'in' ? `↓ ${t({ en: 'In', bn: 'প্রবেশ' })}` : `↑ ${t({ en: 'Out', bn: 'বের' })}`}
                     </span>
                   </td>
-                  <td>{name(m.commodity)}</td>
-                  <td className="r">{n(m.qtyT, m.qtyT % 1 ? 1 : 0)}</td>
-                  <td className="muted">{partyLabel(m)}</td>
+                  <td>{name(m.commodityId)}</td>
+                  <td className="r">{n(m.qtyT, m.qtyT % 1 ? 2 : 0)}</td>
+                  <td className="muted">{m.party || '—'}</td>
                 </tr>
               ))}
             </tbody>

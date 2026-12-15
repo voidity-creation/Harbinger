@@ -1,7 +1,18 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person C · planned: Dec 16
- * Purpose: Friendly error message with a Retry button.
- * Connects: Used by pages/*.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { useLang } from '../i18n';
+
+export default function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useLang();
+  return (
+    <div className="errorbox" role="alert">
+      <div>
+        <b>{t({ en: 'Something went wrong', bn: 'কিছু একটা সমস্যা হয়েছে' })}</b>
+        <div className="muted small">{message}</div>
+      </div>
+      {onRetry && (
+        <button className="btn ghost sm" onClick={onRetry}>
+          ↻ {t({ en: 'Try again', bn: 'আবার চেষ্টা করুন' })}
+        </button>
+      )}
+    </div>
+  );
+}

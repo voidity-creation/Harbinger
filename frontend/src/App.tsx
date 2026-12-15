@@ -5,8 +5,10 @@ import Dashboard from './pages/Dashboard';
 import Trader from './pages/Trader';
 import Barometer from './pages/Barometer';
 import { useLang } from './i18n';
+import LoginPage from './auth/LoginPage';
+import RequireRole from './auth/RequireRole';
 
-export type Route = 'home' | 'dashboard' | 'trader' | 'barometer';
+export type Route = 'home' | 'dashboard' | 'trader' | 'barometer' | 'login';
 
 /** Demo state shared by all screens: has the "export ban" scenario been triggered? */
 type SimCtx = { shocked: boolean; setShocked: (v: boolean) => void };
@@ -15,7 +17,7 @@ export const useSim = () => useContext(Sim);
 
 function routeFromHash(): Route {
   const h = window.location.hash.replace('#/', '');
-  return h === 'dashboard' || h === 'trader' || h === 'barometer' ? h : 'home';
+  return h === 'dashboard' || h === 'trader' || h === 'barometer' || h === 'login' ? h : 'home';
 }
 
 export default function App() {
@@ -39,20 +41,25 @@ export default function App() {
         <main>
           {route === 'home' && <Landing />}
           {route === 'dashboard' && <Dashboard />}
-          {route === 'trader' && <Trader />}
+          {route === 'trader' && (
+            <RequireRole roles={['trader']}>
+              <Trader />
+            </RequireRole>
+          )}
+          {route === 'login' && <LoginPage />}
           {route === 'barometer' && <Barometer />}
         </main>
         <footer className="foot">
           <span>
             {t({
-              en: 'BazaarPulse · Team Harbinger · Aethermind 2026 Round 1 prototype',
-              bn: 'বাজারপালস · টিম হারবিঞ্জার · অ্যাথারমাইন্ড ২০২৬ প্রথম রাউন্ডের প্রোটোটাইপ',
+              en: 'BazaarPulse · Team Harbinger · Aethermind 2026',
+              bn: 'বাজারপালস · টিম হারবিঞ্জার · অ্যাথারমাইন্ড ২০২৬',
             })}
           </span>
           <span>
             {t({
-              en: 'Static frontend · all figures are sample data · MIT licence',
-              bn: 'স্ট্যাটিক ফ্রন্টএন্ড · সব সংখ্যা নমুনা ডেটা · MIT লাইসেন্স',
+              en: 'Demo data for illustration · MIT licence',
+              bn: 'প্রদর্শনের জন্য ডেমো ডেটা · MIT লাইসেন্স',
             })}
           </span>
         </footer>

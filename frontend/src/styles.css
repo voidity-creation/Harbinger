@@ -258,3 +258,17 @@ td { padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowr
   .kpi-val { font-size: 38px; }
   .head-actions, .head-actions .btn { width: 100%; justify-content: center; }
 }
+
+/* ---------- loading, errors, login (added with the stock ledger) ---------- */
+.loading { display: flex; align-items: center; gap: 12px; color: var(--mute); padding: 40px 0; justify-content: center; }
+.spinner { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--g); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.errorbox { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: rgba(255, 92, 108, 0.08); border: 1px solid rgba(255, 92, 108, 0.45); border-radius: var(--radius); padding: 16px 18px; }
+.head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nav-auth { padding: 8px 12px; border-radius: 10px; color: var(--mute); font-weight: 500; font-size: 14.5px; }
+.nav-auth:hover { color: var(--ink); background: var(--card); }
+.login-page { display: flex; justify-content: center; padding-top: 50px; }
+.login-card { width: 100%; max-width: 440px; }
+.login-head { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.demo-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.btn:disabled { opacity: 0.6; cursor: wait; transform: none; }

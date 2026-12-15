@@ -1,7 +1,11 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person C · planned: Dec 16
- * Purpose: Spinner / skeleton shown while data loads.
- * Connects: Used by pages/*.
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { useLang } from '../i18n';
+
+export default function Loading({ label }: { label?: string }) {
+  const { t } = useLang();
+  return (
+    <div className="loading" role="status">
+      <span className="spinner" />
+      <span>{label ?? t({ en: 'Loading…', bn: 'লোড হচ্ছে…' })}</span>
+    </div>
+  );
+}
