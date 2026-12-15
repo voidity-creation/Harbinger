@@ -44,7 +44,7 @@ DECLARE
     current_t NUMERIC;
 BEGIN
     IF NEW.direction = 'out' THEN
-    pg_advisory_xact_lock(hashtextextended(NEW.holder_id  ':'  NEW.commodity_id, 0));
+        PERFORM pg_advisory_xact_lock(hashtextextended(concat(NEW.holder_id, ':', NEW.commodity_id), 0));
         SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN qty_t ELSE -qty_t END), 0)
           INTO current_t
           FROM stock_movements
