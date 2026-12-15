@@ -1,0 +1,158 @@
+{
+  "version": "gbr-dos-v1",
+  "trained_at": "2026-12-14T17:56:48+00:00",
+  "history": "2026-06-18 to 2026-12-14",
+  "commodities": [
+    "oil",
+    "onion",
+    "sugar"
+  ],
+  "series": "national only",
+  "train_rows": 21870,
+  "test_days": 60,
+  "max_horizon_trained": 60,
+  "features": [
+    "horizon_days",
+    "dos",
+    "pipeline_share",
+    "slope_7",
+    "slope_14",
+    "slope_28",
+    "acceleration",
+    "pipeline_slope_14",
+    "volatility_14",
+    "dos_vs_28d_mean",
+    "price_change_7",
+    "price_change_28"
+  ],
+  "sklearn_version": "1.9.1",
+  "note": "Trained and tested on SYNTHETIC data from data_gen (calibrated to national planning figures). Real accuracy must be re-measured once real trader data exists.",
+  "band": [
+    [
+      1,
+      7,
+      -0.0313,
+      0.0696
+    ],
+    [
+      8,
+      14,
+      -0.0366,
+      0.1097
+    ],
+    [
+      15,
+      30,
+      -0.0486,
+      0.1131
+    ],
+    [
+      31,
+      60,
+      -0.0548,
+      0.1228
+    ]
+  ],
+  "metrics": {
+    "overall": {
+      "model": {
+        "mape": 0.0471
+      },
+      "persistence": {
+        "mape": 0.0611
+      },
+      "trend14": {
+        "mape": 0.0993
+      },
+      "rows": 5490
+    },
+    "national_by_commodity": {
+      "oil": {
+        "model": {
+          "mape": 0.0657
+        },
+        "persistence": {
+          "mape": 0.0334
+        },
+        "trend14": {
+          "mape": 0.0725
+        },
+        "rows": 1830
+      },
+      "onion": {
+        "model": {
+          "mape": 0.0364
+        },
+        "persistence": {
+          "mape": 0.0915
+        },
+        "trend14": {
+          "mape": 0.0703
+        },
+        "rows": 1830
+      },
+      "sugar": {
+        "model": {
+          "mape": 0.0391
+        },
+        "persistence": {
+          "mape": 0.0585
+        },
+        "trend14": {
+          "mape": 0.1551
+        },
+        "rows": 1830
+      }
+    },
+    "national_by_horizon": {
+      "1-7": {
+        "model": {
+          "mape": 0.0319
+        },
+        "persistence": {
+          "mape": 0.0271
+        },
+        "trend14": {
+          "mape": 0.0307
+        },
+        "rows": 1197
+      },
+      "8-14": {
+        "model": {
+          "mape": 0.0465
+        },
+        "persistence": {
+          "mape": 0.0473
+        },
+        "trend14": {
+          "mape": 0.0616
+        },
+        "rows": 1050
+      },
+      "15-30": {
+        "model": {
+          "mape": 0.0506
+        },
+        "persistence": {
+          "mape": 0.0661
+        },
+        "trend14": {
+          "mape": 0.1015
+        },
+        "rows": 1848
+      },
+      "31-60": {
+        "model": {
+          "mape": 0.0559
+        },
+        "persistence": {
+          "mape": 0.0942
+        },
+        "trend14": {
+          "mape": 0.1836
+        },
+        "rows": 1395
+      }
+    }
+  }
+}
