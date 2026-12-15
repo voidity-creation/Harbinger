@@ -1,3 +1,20 @@
 # BazaarPulse AI service (Person B). Later packages add FastAPI, scikit-learn, etc.
 psycopg[binary]>=3.1,<4      # PostgreSQL driver used by the synthetic data generator
 pytest>=8                    # tests
+# BazaarPulse AI service (Person B)
+
+# --- the API (installed on Render) ---
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.7,<3
+numpy>=2.0,<3
+scikit-learn==1.9.1          # pinned on purpose: artifacts/*.joblib were saved with this exact version
+joblib>=1.4,<2
+
+# --- training and synthetic data (used on a laptop; harmless on Render) ---
+pandas>=2.2,<4
+psycopg[binary]>=3.1,<4      # PostgreSQL driver (data_gen and training only; the API never touches the database)
+
+# --- tests ---
+pytest>=8
+httpx>=0.27                  # needed by FastAPI's TestClient
