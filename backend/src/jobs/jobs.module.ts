@@ -1,7 +1,14 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 16
- * Purpose: Registers scheduled jobs.
- * Connects: app.module.ts
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Module } from '@nestjs/common';
+import { AiDataService } from './ai-data.service';
+import { ForecastJob } from './forecast.job';
+import { AnomalyJob } from './anomaly.job';
+import { JobsService } from './jobs.service';
+import { JobsScheduler } from './jobs.scheduler';
+import { JobsController } from './jobs.controller';
+
+@Module({
+  controllers: [JobsController],
+  providers: [AiDataService, ForecastJob, AnomalyJob, JobsService, JobsScheduler],
+  exports: [AiDataService, ForecastJob], // the shock simulator (Dec 17) reuses these
+})
+export class JobsModule {}
