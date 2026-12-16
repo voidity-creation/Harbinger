@@ -1,0 +1,370 @@
+{
+  "version": "iforest-rules-v1",
+  "trained_at": "2026-12-14T18:08:12+00:00",
+  "history": "2026-06-18 to 2026-12-14",
+  "training_windows": 25988,
+  "recent_days": 21,
+  "iso_features": [
+    "log_out_ratio",
+    "log_cover_ratio",
+    "log1p_buy_vs_sales",
+    "no_sale_share",
+    "stock_change",
+    "held_share",
+    "window_change"
+  ],
+  "score_formula": "0.35 x unusualness (Isolation Forest percentile) + 0.65 x hoarding evidence (rules)",
+  "red_threshold": 0.8,
+  "amber_threshold": 0.6,
+  "sklearn_version": "1.9.1",
+  "note": "Evaluated on SYNTHETIC data with planted hoarders. Catching them shows the pipeline works as designed; it does not prove real-world accuracy, which needs real cases.",
+  "metrics": {
+    "training_data": {
+      "holders_scored": 356,
+      "last_day": "2026-12-14",
+      "ablation_last_day": {
+        "combined score >= 0.8 (red)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 0,
+          "innocent_pause_flagged": 0
+        },
+        "combined score >= 0.6 (amber or red)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 0,
+          "innocent_pause_flagged": 0
+        },
+        "Isolation Forest only (top 2% unusual)": {
+          "caught": 2,
+          "of": 4,
+          "false_alarms": 12,
+          "innocent_pause_flagged": 0
+        },
+        "rules only (evidence >= 0.7)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 0,
+          "innocent_pause_flagged": 0
+        }
+      },
+      "top10_last_day": [
+        {
+          "licence": "CS-1731",
+          "commodity": "onion",
+          "name": "Kopotakkho Cold Storage Ltd",
+          "type": "cold_storage",
+          "score": 0.998,
+          "planted": "stop_outflow",
+          "reasons": [
+            "No stock sold for 29 days",
+            "Stock up 143% vs its normal level (19,561 t now)",
+            "Kept buying (8,275 t in 21 days) while selling little",
+            "Holds 63 days of its normal sales",
+            "Market price up 35% in the same period",
+            "More unusual than 99% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "CS-6949",
+          "commodity": "onion",
+          "name": "Aronno Hima Ghar 9",
+          "type": "cold_storage",
+          "score": 0.998,
+          "planted": "stop_outflow",
+          "reasons": [
+            "No stock sold for 23 days",
+            "Stock up 113% vs its normal level (16,699 t now)",
+            "Kept buying (7,431 t in 21 days) while selling little",
+            "Holds 50 days of its normal sales",
+            "Market price up 35% in the same period",
+            "More unusual than 99% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-3048",
+          "commodity": "onion",
+          "name": "Bhai Bhai Wholesale",
+          "type": "wholesaler",
+          "score": 0.926,
+          "planted": "trickle",
+          "reasons": [
+            "Selling 9.9x slower than its own normal",
+            "Stock up 77% vs its normal level (3,731 t now)",
+            "Kept buying (2,030 t in 21 days) while selling little",
+            "Holds 39 days of its normal sales",
+            "Market price up 35% in the same period",
+            "More unusual than 97% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-1559",
+          "commodity": "sugar",
+          "name": "Teesta Wholesale",
+          "type": "wholesaler",
+          "score": 0.907,
+          "planted": "trickle",
+          "reasons": [
+            "Selling 7.8x slower than its own normal",
+            "Stock up 73% vs its normal level (9,950 t now)",
+            "Holds 48 days of its normal sales",
+            "More unusual than 97% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-7260",
+          "commodity": "oil",
+          "name": "Sabuj Arat",
+          "type": "wholesaler",
+          "score": 0.588,
+          "planted": "legit_pause",
+          "reasons": [
+            "No stock sold for 15 days",
+            "More unusual than 97% of normal trading patterns",
+            "No buying or selling at all for 15 days: could be a pause (e.g. repairs), check before acting"
+          ]
+        },
+        {
+          "licence": "RT-7665",
+          "commodity": "oil",
+          "name": "Shotota Store 5",
+          "type": "retailer",
+          "score": 0.573,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.6x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-2676",
+          "commodity": "sugar",
+          "name": "Rahman Super Shop",
+          "type": "retailer",
+          "score": 0.503,
+          "planted": "-",
+          "reasons": [
+            "No clear hoarding signal"
+          ]
+        },
+        {
+          "licence": "RT-8493",
+          "commodity": "sugar",
+          "name": "Dishari Store",
+          "type": "retailer",
+          "score": 0.498,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.5x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-6279",
+          "commodity": "sugar",
+          "name": "Ananda General Store",
+          "type": "retailer",
+          "score": 0.496,
+          "planted": "-",
+          "reasons": [
+            "No clear hoarding signal"
+          ]
+        },
+        {
+          "licence": "IM-8077",
+          "commodity": "oil",
+          "name": "Shotota Import & Export",
+          "type": "importer",
+          "score": 0.462,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.9x slower than its own normal"
+          ]
+        }
+      ],
+      "innocent_pause_scores": {
+        "WH-7260 oil": 0.588
+      },
+      "replay_days": 45,
+      "days_until_red_alert": {
+        "WH-1559 sugar (trickle)": 13,
+        "CS-1731 onion (stop_outflow)": 15,
+        "CS-6949 onion (stop_outflow)": 13,
+        "WH-3048 onion (trickle)": 16
+      },
+      "replay_false_alarm_holders": []
+    },
+    "unseen_database": {
+      "holders_scored": 338,
+      "last_day": "2026-12-14",
+      "ablation_last_day": {
+        "combined score >= 0.8 (red)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 0,
+          "innocent_pause_flagged": 0
+        },
+        "combined score >= 0.6 (amber or red)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 1,
+          "innocent_pause_flagged": 1
+        },
+        "Isolation Forest only (top 2% unusual)": {
+          "caught": 2,
+          "of": 4,
+          "false_alarms": 7,
+          "innocent_pause_flagged": 0
+        },
+        "rules only (evidence >= 0.7)": {
+          "caught": 4,
+          "of": 4,
+          "false_alarms": 0,
+          "innocent_pause_flagged": 0
+        }
+      },
+      "top10_last_day": [
+        {
+          "licence": "CS-4268",
+          "commodity": "onion",
+          "name": "Sonali Cold Storage 8",
+          "type": "cold_storage",
+          "score": 0.999,
+          "planted": "stop_outflow",
+          "reasons": [
+            "No stock sold for 24 days",
+            "Stock up 111% vs its normal level (6,034 t now)",
+            "Kept buying (3,507 t in 21 days) while selling little",
+            "Holds 54 days of its normal sales",
+            "Market price up 38% in the same period",
+            "More unusual than 99% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "CS-2491",
+          "commodity": "onion",
+          "name": "Nirob Hima Ghar",
+          "type": "cold_storage",
+          "score": 0.998,
+          "planted": "stop_outflow",
+          "reasons": [
+            "No stock sold for 29 days",
+            "Stock up 147% vs its normal level (10,406 t now)",
+            "Kept buying (4,311 t in 21 days) while selling little",
+            "Holds 61 days of its normal sales",
+            "Market price up 38% in the same period",
+            "More unusual than 99% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-6541",
+          "commodity": "onion",
+          "name": "Aronno Traders",
+          "type": "wholesaler",
+          "score": 0.916,
+          "planted": "trickle",
+          "reasons": [
+            "Selling 8.7x slower than its own normal",
+            "Stock up 80% vs its normal level (6,824 t now)",
+            "Kept buying (3,739 t in 21 days) while selling little",
+            "Holds 42 days of its normal sales",
+            "Market price up 38% in the same period",
+            "More unusual than 97% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-9021",
+          "commodity": "sugar",
+          "name": "Dhanshiri Bhandar",
+          "type": "wholesaler",
+          "score": 0.883,
+          "planted": "trickle",
+          "reasons": [
+            "Selling 6.1x slower than its own normal",
+            "Stock up 75% vs its normal level (7,393 t now)",
+            "Holds 54 days of its normal sales",
+            "More unusual than 97% of normal trading patterns"
+          ]
+        },
+        {
+          "licence": "WH-1934",
+          "commodity": "oil",
+          "name": "Barakah Wholesale",
+          "type": "wholesaler",
+          "score": 0.646,
+          "planted": "legit_pause",
+          "reasons": [
+            "No stock sold for 15 days",
+            "Kept buying (2,431 t in 21 days) while selling little",
+            "More unusual than 97% of normal trading patterns",
+            "No buying or selling at all for 15 days: could be a pause (e.g. repairs), check before acting"
+          ]
+        },
+        {
+          "licence": "RT-3627",
+          "commodity": "oil",
+          "name": "Bhai Bhai Store",
+          "type": "retailer",
+          "score": 0.53,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.5x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-1061",
+          "commodity": "oil",
+          "name": "Janata Mudi Dokan 6",
+          "type": "retailer",
+          "score": 0.521,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.5x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-9516",
+          "commodity": "oil",
+          "name": "Sabuj Store 7",
+          "type": "retailer",
+          "score": 0.49,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.5x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-3924",
+          "commodity": "oil",
+          "name": "Sonali Super Shop",
+          "type": "retailer",
+          "score": 0.484,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.5x slower than its own normal"
+          ]
+        },
+        {
+          "licence": "RT-9791",
+          "commodity": "oil",
+          "name": "Dishari General Store",
+          "type": "retailer",
+          "score": 0.473,
+          "planted": "-",
+          "reasons": [
+            "Selling 1.4x slower than its own normal"
+          ]
+        }
+      ],
+      "innocent_pause_scores": {
+        "WH-1934 oil": 0.646
+      },
+      "replay_days": 45,
+      "days_until_red_alert": {
+        "CS-4268 onion (stop_outflow)": 14,
+        "CS-2491 onion (stop_outflow)": 14,
+        "WH-9021 sugar (trickle)": 16,
+        "WH-6541 onion (trickle)": 16
+      },
+      "replay_false_alarm_holders": []
+    }
+  }
+}
