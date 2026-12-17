@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { AlertsService, NewAlert, SIMULATION_PREFIX } from '../alerts/alerts.service';
-import { DashboardService, statusOf } from '../dashboard/dashboard.service';
+import { DashboardService, DivisionRow, statusOf } from '../dashboard/dashboard.service';
 import { ForecastJob } from '../jobs/forecast.job';
 import { AiDataService } from '../jobs/ai-data.service';
 import { bnCountry, bnDate, bnNum } from '../common/bangla';
-import { DIVISION_DEMAND_SHARE, GAP_DAYS, MIN_TRANSFER_T, SHOCK_MIN_DROP_DAYS, restrictionLossPct } from './shock.config';
+import { GAP_DAYS, MIN_TRANSFER_T, SHOCK_MIN_DROP_DAYS, restrictionLossPct } from './shock.config';
 
 export interface ShockInput {
   commodityId: string;
@@ -17,14 +17,6 @@ export interface ShockInput {
   confidence?: number; // how sure the radar is
   headline?: string;
   assumption?: [en: string, bn: string]; // shown in the alert when lostPct is a guess
-}
-
-interface DivisionRow {
-  divisionId: number;
-  nameEn: string;
-  nameBn: string;
-  stockT: number;
-  demandT: number;
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -104,7 +96,7 @@ export class SimulatorService {
     };
 
     // 2. divisions
-    const divisionRows = await this.divisionStock(input.commodityId, before.dailyDemandT);
+    const divisionRows = await this.dashboard.divisionStock(input.commodityId, before.dailyDemandT);
     const importDaysBefore = before.pipelineT / before.dailyDemandT; // imports are shared out by demand
     const importDaysAfter = after.pipelineT / before.dailyDemandT;
     const divisions = divisionRows.map((d) => ({
@@ -317,25 +309,6 @@ export class SimulatorService {
       });
     }
     return out;
-  }
-
-  private async divisionStock(commodityId: string, nationalDemandT: number): Promise<DivisionRow[]> {
-    const rows = await this.db.query(
-      `SELECT d.division_id, d.name_en, d.name_bn, GREATEST(COALESCE(s.stock_t, 0), 0) AS stock_t
-         FROM divisions d
-         LEFT JOIN v_division_stock s ON s.division_id = d.division_id AND s.commodity_id = $1
-        ORDER BY d.division_id`,
-      [commodityId],
-    );
-    const share = (id: number) => DIVISION_DEMAND_SHARE[id] ?? 1 / rows.length;
-    const total = rows.reduce((s, r) => s + share(Number(r.division_id)), 0);
-    return rows.map((r) => ({
-      divisionId: Number(r.division_id),
-      nameEn: r.name_en,
-      nameBn: r.name_bn,
-      stockT: Number(r.stock_t),
-      demandT: (nationalDemandT * share(Number(r.division_id))) / total,
-    }));
   }
 
   private async commodityName(id: string): Promise<{ name: string; nameBn: string }> {

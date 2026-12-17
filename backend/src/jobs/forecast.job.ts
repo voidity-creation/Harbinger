@@ -57,7 +57,8 @@ export class ForecastJob {
     options: { scenario?: 'normal' | 'shock'; pipelineLostT?: number; pipelineLostPct?: number; newOrdersLostTPerDay?: number } = {},
   ): Promise<ForecastOneResult & { response?: ForecastResponse }> {
     const history = await this.data.forecastHistory(commodityId, asOf);
-    if (!history.length) return { commodityId, ok: false, error: 'no history' };
+    // a commodity that was just added has no stock or imports yet: "0 days left" would be a false alarm
+    if (!history.some((h) => h.stockT > 0 || h.pipelineT > 0)) return { commodityId, ok: false, error: 'no history' };
     const response = await this.ai.forecast({
       commodityId,
       history,
