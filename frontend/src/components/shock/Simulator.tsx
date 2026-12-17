@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/endpoints';
 import type { Commodity, ImportSource, SimulationResult } from '../../api/types';
-import { useLang } from '../../i18n';
+import { errorText, useLang } from '../../i18n';
 import { Card, Tag, coverTone } from '../Ui';
 import { countryText } from './text';
 
@@ -76,7 +76,7 @@ export default function Simulator({
           )}
         </div>
       )}
-      {error && <div className="err" role="alert" style={{ marginTop: 10 }}>{error}</div>}
+      {error && <div className="err" role="alert" style={{ marginTop: 10 }}>{t(errorText(error))}</div>}
       {result && <ResultView r={result} />}
     </Card>
   );
@@ -129,7 +129,7 @@ function ResultView({ r }: { r: SimulationResult }) {
           const max = Math.max(60, ...r.divisions.map((x) => x.before));
           const tone = coverTone(d.daysOfSupply);
           return (
-            <div className="bar-row" key={d.divisionId} title={`${d.nameEn}: ${d.before} → ${d.daysOfSupply}`}>
+            <div className="bar-row" key={d.divisionId} title={`${t({ en: d.nameEn, bn: d.nameBn })}: ${n(d.before, 1)} → ${n(d.daysOfSupply, 1)}`}>
               <span>{t({ en: d.nameEn, bn: d.nameBn })}</span>
               <div className="track sk-track">
                 <i className="sk-before" style={{ width: `${(d.before / max) * 100}%` }} />

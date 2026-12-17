@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../api/endpoints';
 import type { AlertAction, AlertItem } from '../../api/types';
-import { useLang } from '../../i18n';
+import { errorText, useLang } from '../../i18n';
 import { ACTION_TEXT, DONE_TEXT } from './text';
 
 /** Alerts stored in the database. Every action is saved with the name of the person who did it. */
 export default function AlertList({ alerts, onChanged }: { alerts: AlertItem[]; onChanged: () => Promise<void> }) {
-  const { t, n } = useLang();
+  const { t, n, lang } = useLang();
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const [busy, setBusy] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<number, string>>({});
@@ -41,12 +41,12 @@ export default function AlertList({ alerts, onChanged }: { alerts: AlertItem[]; 
       <div className="grid g3 alerts">
         {shown.map((a) => (
           <article key={a.id} className={`card alert ${a.status === 'open' ? `al-${a.level}` : ''}`}>
-            <div className="al-h">{a.level === 'red' ? '⚠ ' : '● '}{a.title}</div>
-            <p>{a.body}</p>
+            <div className="al-h">{a.level === 'red' ? '⚠ ' : '● '}{t({ en: a.title, bn: a.titleBn })}</div>
+            <p>{t({ en: a.body, bn: a.bodyBn })}</p>
             {a.reasons.length > 0 && (
               <details>
                 <summary>{t({ en: 'Why?', bn: 'কেন?' })}</summary>
-                <ul className="clean">{a.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                <ul className="clean">{(lang === 'bn' ? a.reasonsBn : a.reasons).map((r) => <li key={r}>{r}</li>)}</ul>
               </details>
             )}
             <div className="al-foot">
@@ -64,7 +64,7 @@ export default function AlertList({ alerts, onChanged }: { alerts: AlertItem[]; 
                 </span>
               )}
             </div>
-            {errors[a.id] && <div className="err" role="alert">{errors[a.id]}</div>}
+            {errors[a.id] && <div className="err" role="alert">{t(errorText(errors[a.id]))}</div>}
           </article>
         ))}
       </div>

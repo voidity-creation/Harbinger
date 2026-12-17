@@ -1,17 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../api/endpoints';
 import type { Commodity, NewsEventType, RadarEvent, RadarImpact } from '../../api/types';
-import { useLang } from '../../i18n';
+import { errorText, useLang } from '../../i18n';
 import { Card, Tag } from '../Ui';
 import { EVENT_TEXT, EVENT_TONE, countryText } from './text';
 
 const EXAMPLES = ['Brazil halts raw sugar exports with immediate effect', 'ইন্দোনেশিয়া পাম তেল রপ্তানি বন্ধ করেছে', 'India lifts ban on onion exports'];
-/** Typed headlines can be all lowercase: show "india" as "India". */
-const asTitle = (headline: string, country: string | null) => {
-  const h = headline.trim();
-  if (country && h.toLowerCase() === country.toLowerCase()) return country;
-  return h.charAt(0).toUpperCase() + h.slice(1);
-};
+
 /** Shock radar: type or paste a headline, the AI says what it means, the backend reacts. */
 export default function Radar({ events, commodities, onImpact }: {
   events: RadarEvent[];
@@ -69,7 +64,7 @@ export default function Radar({ events, commodities, onImpact }: {
           {EXAMPLES.map((x) => <button key={x} type="button" className="sk-chip" onClick={() => setHeadline(x)} disabled={busy}>{x}</button>)}
         </div>
       </form>
-      {error && <div className="err" role="alert">{error}</div>}
+      {error && <div className="err" role="alert">{t(errorText(error))}</div>}
       <div aria-live="polite">
         {answer?.map((i) => (
           <div className="sk-answer" key={i.event.id}>
@@ -79,7 +74,7 @@ export default function Radar({ events, commodities, onImpact }: {
               {i.event.country && <Tag tone="b">{t(countryText(i.event.country))}</Tag>}
               {i.event.confidence !== null && <span className="conf">{t({ en: 'AI confidence', bn: 'এআই নির্ভরযোগ্যতা' })} {n(i.event.confidence * 100)}%</span>}
             </div>
-            <p className="small muted">{i.note}</p>
+            <p className="small muted">{t({ en: i.note, bn: i.noteBn })}</p>
           </div>
         ))}
       </div>
@@ -90,7 +85,7 @@ export default function Radar({ events, commodities, onImpact }: {
         {events.map((e) => (
           <li key={e.id}>
             <div className="sk-feed-top">
-              <span className="sk-headline">{e.url ? <a href={e.url} target="_blank" rel="noreferrer noopener">{asTitle(e.headline, e.country)}</a> : asTitle(e.headline, e.country)}</span>
+              <span className="sk-headline">{e.url ? <a href={e.url} target="_blank" rel="noreferrer noopener">{e.headline}</a> : e.headline}</span>
               <span className="conf">{when(e.detectedAt)}</span>
             </div>
             <div className="sk-tags">

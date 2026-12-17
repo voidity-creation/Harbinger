@@ -8,11 +8,17 @@ import { mock } from './mock';
 import type {
   AlertAction,
   AlertItem,
+  BarometerItem,
+  Division,
   ImportSource,
+  NewReport,
   NewsEventType,
   RadarCheckResult,
   RadarEvent,
   RadarImpact,
+  ReportResult,
+  ReportSummary,
+  RumourAnswer,
   SimulationResult,
 } from './types';
 import type { Commodity, CreatedMovement, LoginResponse, Movement, NewMovement, OverviewItem, StockItem, TraderProfile, User } from './types';
@@ -57,4 +63,17 @@ export const api = {
 
   confirmEvent: (id: number, eventType: NewsEventType) =>
     request<RadarImpact>('POST', `/shock/radar/${id}/confirm`, { eventType }),
+
+  // ---- public barometer, no login needed (Dec 18). Used only by LiveBarometer, shown only with the real backend.
+  barometer: () => request<BarometerItem[]>('GET', '/public/barometer'),
+
+  divisions: () => request<Division[]>('GET', '/public/divisions'),
+
+  rumour: (commodityId: string) => request<RumourAnswer>('GET', `/public/rumour?commodity=${encodeURIComponent(commodityId)}`),
+
+  sendReport: (body: NewReport) => request<ReportResult>('POST', '/public/reports', body),
+
+  // ---- citizen reports for the regulator
+  reportSummary: (commodityId: string) =>
+    request<ReportSummary>('GET', `/reports/summary?commodity=${encodeURIComponent(commodityId)}`),
 };

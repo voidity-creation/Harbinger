@@ -77,7 +77,7 @@ export interface OverviewItem {
   // AI forecast and active shock (real backend only)
   forecastGapDays?: number | null;
   forecastGapDate?: string | null;
-  activeShock?: { alertId: number; title: string; body: string; simulated: boolean } | null;
+  activeShock?: { alertId: number; title: string; titleBn: string; body: string; bodyBn: string; simulated: boolean } | null;
 }
 
 /* ---------- alerts, shock radar and simulator (Dec 17) ---------- */
@@ -89,9 +89,12 @@ export interface AlertItem {
   level: 'red' | 'amber';
   commodityId: CommodityId;
   title: string;
+  titleBn: string;
   body: string;
+  bodyBn: string;
   confidence: number | null; // 0..1
   reasons: string[];
+  reasonsBn: string[]; // same order as reasons
   status: 'open' | 'actioned' | 'dismissed';
   action: AlertAction | null;
   allowedActions: AlertAction[]; // the first one is the recommended action
@@ -149,6 +152,7 @@ export interface RadarEvent {
 export interface RadarImpact {
   event: RadarEvent;
   note: string;
+  noteBn: string;
   simulation: SimulationResult | null;
 }
 
@@ -156,5 +160,65 @@ export interface RadarCheckResult extends RadarEvent {
   reason: string;
   duplicate: boolean;
   note: string;
+  noteBn: string;
   impacts: RadarImpact[];
+}
+
+/* ---------- public barometer and citizen reports (Dec 18) ---------- */
+export interface Division {
+  id: number;
+  nameEn: string;
+  nameBn: string;
+}
+
+export interface BarometerItem {
+  commodityId: CommodityId;
+  nameEn: string;
+  nameBn: string;
+  priceUnit: 'kg' | 'litre';
+  daysOfSupply: number | null; // null = nothing recorded yet
+  status: 'stable' | 'watch' | 'shock' | 'no_data';
+  importsAtRisk: boolean;
+  fairPriceMin: number;
+  fairPriceMax: number;
+  retailToday: number | null;
+  priceDate: string | null;
+  overchargeReports: number; // last 14 days
+}
+
+export interface RumourAnswer {
+  commodityId: CommodityId;
+  daysOfSupply: number | null;
+  status: BarometerItem['status'];
+  officialEvent: { eventType: NewsEventType; country: string | null; headline: string; reportedAt: string } | null;
+}
+
+export interface NewReport {
+  divisionId: number;
+  commodityId: CommodityId;
+  pricePaid: number;
+}
+
+export interface ReportResult {
+  accepted: boolean;
+  overBy: number;
+  fairPriceMin: number;
+  fairPriceMax: number;
+  typicalInDivision: number | null;
+}
+
+export interface ReportSummary {
+  commodityId: CommodityId;
+  days: number;
+  divisions: {
+    divisionId: number;
+    nameEn: string;
+    nameBn: string;
+    reports: number;
+    overcharged: number;
+    overchargedBefore: number;
+    avgOver: number | null;
+    openHoardingAlerts: number;
+  }[];
+  latest: { id: number; divisionId: number; pricePaid: number; overBy: number; reportedAt: string }[];
 }
