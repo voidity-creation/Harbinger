@@ -11,9 +11,11 @@ import { AlertsModule } from './alerts/alerts.module';
 import { PricesModule } from './prices/prices.module';
 import { ForecastsModule } from './forecasts/forecasts.module';
 import { ShockModule } from './shock/shock.module';
+import { PublicModule } from './public/public.module';
+import { ReportsModule } from './reports/reports.module';
 import { HealthController } from './health/health.controller';
 
-// Root module. Still to come: public (Dec 18).
+// Root module.
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }), // reads backend/.env
@@ -28,6 +30,8 @@ import { HealthController } from './health/health.controller';
     PricesModule, //   Dec 15: weekly prices
     ForecastsModule, // Dec 15: latest forecast for the dashboard chart
     ShockModule, //    Dec 17: shock radar + shock simulator
+    PublicModule, //   Dec 18: barometer, rumour check, citizen reports (no login)
+    ReportsModule, //  Dec 18: citizen reports for the regulator
   ],
   controllers: [HealthController],
 })

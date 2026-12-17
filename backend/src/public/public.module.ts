@@ -1,7 +1,12 @@
-/*
- * PLACEHOLDER (skeleton) · owner: Person A · planned: Dec 18
- * Purpose: Feature module.
- * Connects: app.module.ts
- * Replace this whole file with the real code when you build it.
- */
-export {};
+import { Module } from '@nestjs/common';
+import { ShockModule } from '../shock/shock.module';
+import { PublicController } from './public.controller';
+import { PublicService } from './public.service';
+import { ReportLimitGuard } from './report-limit.guard';
+
+@Module({
+  imports: [ShockModule], // which imports are at risk because of an active shock
+  controllers: [PublicController],
+  providers: [PublicService, ReportLimitGuard],
+})
+export class PublicModule {}
