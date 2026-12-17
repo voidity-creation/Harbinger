@@ -23,6 +23,8 @@ def forecast(req: ForecastRequest) -> ForecastResponse:
             latest = max(req.history, key=lambda p: p.date)
             lost_t = latest.pipeline_t * req.pipeline_lost_pct / 100.0
     result = Registry.forecaster.predict(req.history, req.horizon_days, req.gap_threshold_days,
-                                         pipeline_lost_t=lost_t, commodity_id=req.commodity_id)
+                                         pipeline_lost_t=lost_t, commodity_id=req.commodity_id,
+                                         new_orders_lost_t_per_day=req.new_orders_lost_t_per_day
+                                         if req.scenario == "shock" else 0.0)
     return ForecastResponse(commodity_id=req.commodity_id, division_id=req.division_id, scenario=req.scenario,
                             horizon_days=req.horizon_days, gap_threshold_days=req.gap_threshold_days, **result)

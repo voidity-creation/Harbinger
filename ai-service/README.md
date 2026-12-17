@@ -1,13 +1,13 @@
 # BazaarPulse AI service (Person B)
 
-Python + FastAPI service with two AI models, called **only by the backend**:
+Python + FastAPI service with three AI models, called **only by the backend**:
 
 | Endpoint | Model | Called by (backend) | Saved by the backend into |
 |---|---|---|---|
 | `GET /health` | – | Render health check, `ai-client` | – |
 | `POST /forecast` | **Supply-gap forecaster**: days of supply for the next 60 days, gap date, error (MAPE) | `forecast.job` (hourly), `shock.service` (what-if) | `forecasts` + `forecast_points` |
 | `POST /anomaly/score` | **Hoarding detector**: 0–1 score + reasons (English and Bangla) per holder | `anomaly.job` (hourly) | `alerts` + `alert_reasons` (score > 0.8) |
-| `POST /radar/classify` | Shock radar (news classifier) | `shock.service` | *added on Dec 17* |
+| `POST /radar/classify` | **Shock radar**: news headline (English/Bangla) → export ban, restriction, duty or none + commodity + country | `shock.service` | `news_events` (+ `alerts`) |
 
 The service is **stateless**: it never reads or writes the database. The backend sends data and saves the answers.
 **Backend developers:** see [BACKEND_INTEGRATION.md](BACKEND_INTEGRATION.md) for the exact SQL and JSON.

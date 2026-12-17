@@ -2,11 +2,13 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import Nav from './components/Nav';
 import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
+import LiveDashboard from './pages/LiveDashboard';
 import Trader from './pages/Trader';
 import Barometer from './pages/Barometer';
 import { useLang } from './i18n';
 import LoginPage from './auth/LoginPage';
 import RequireRole from './auth/RequireRole';
+import { USE_MOCK } from './api/client';
 
 export type Route = 'home' | 'dashboard' | 'trader' | 'barometer' | 'login';
 
@@ -40,7 +42,13 @@ export default function App() {
         <Nav route={route} />
         <main>
           {route === 'home' && <Landing />}
-          {route === 'dashboard' && <Dashboard />}
+          {/* Mock mode: the original sample-data demo. Real backend: live numbers, radar, simulator, alerts. */}
+          {route === 'dashboard' && USE_MOCK && <Dashboard />}
+          {route === 'dashboard' && !USE_MOCK && (
+            <RequireRole roles={['regulator', 'admin']}>
+              <LiveDashboard />
+            </RequireRole>
+          )}
           {route === 'trader' && (
             <RequireRole roles={['trader']}>
               <Trader />

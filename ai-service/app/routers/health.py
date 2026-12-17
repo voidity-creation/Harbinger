@@ -11,9 +11,10 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    f, d = Registry.forecaster, Registry.detector
+    f, d, r = Registry.forecaster, Registry.detector, Registry.radar
     return HealthResponse(
         ok=True, service=SERVICE_NAME, version=SERVICE_VERSION,
         models={"forecaster": ModelStatus(loaded=f.is_trained, version=f.version),
-                "hoardingDetector": ModelStatus(loaded=d.is_trained, version=d.version)},
+                "hoardingDetector": ModelStatus(loaded=d.is_trained, version=d.version),
+                "shockRadar": ModelStatus(loaded=r.is_trained, version=r.version)},
     )

@@ -1,0 +1,33 @@
+{
+  "_readme": "Words the shock radar looks for. To support a new commodity, add a block under 'commodities' whose key is the commodity_id used in the database. No code change and no retraining needed. Commodities without a block are still found by their name_en / name_bn, which the backend sends along.",
+  "commodities": {
+    "onion":  { "en": ["onion", "onions"], "bn": ["পেঁয়াজ", "পেয়াজ", "পিঁয়াজ", "পিয়াজ"] },
+    "oil":    { "en": ["edible oil", "edible oils", "palm oil", "palm olein", "crude palm", "cpo", "soybean oil", "soyabean oil", "soya oil", "soyoil", "soy oil", "sunflower oil", "cooking oil", "vegetable oil", "vegetable oils"],
+                "bn": ["ভোজ্যতেল", "ভোজ্য তেল", "পাম তেল", "পাম অয়েল", "পামঅয়েল", "সয়াবিন", "সূর্যমুখী তেল"] },
+    "sugar":  { "en": ["sugar", "sugars"], "bn": ["চিনি"] },
+    "potato": { "en": ["potato", "potatoes"], "bn": ["আলু"] },
+    "garlic": { "en": ["garlic"], "bn": ["রসুন"] },
+    "ginger": { "en": ["ginger"], "bn": ["আদা"] },
+    "lentil": { "en": ["lentil", "lentils", "pulses"], "bn": ["মসুর", "ডাল"] },
+    "rice":   { "en": ["rice"], "bn": ["চাল"] },
+    "wheat":  { "en": ["wheat"], "bn": ["গম"] },
+    "milk_powder": { "en": ["milk powder", "powdered milk"], "bn": ["গুঁড়া দুধ", "গুঁড়ো দুধ"] }
+  },
+  "countries": {
+    "India":       { "en": ["india", "indian", "new delhi", "delhi", "dgft"], "bn": ["ভারত", "দিল্লি"] },
+    "Indonesia":   { "en": ["indonesia", "indonesian", "jakarta"], "bn": ["ইন্দোনেশিয়া"] },
+    "Malaysia":    { "en": ["malaysia", "malaysian", "kuala lumpur"], "bn": ["মালয়েশিয়া"] },
+    "Brazil":      { "en": ["brazil", "brazilian"], "bn": ["ব্রাজিল"] },
+    "Argentina":   { "en": ["argentina", "argentine", "buenos aires"], "bn": ["আর্জেন্টিনা"] },
+    "Thailand":    { "en": ["thailand", "thai", "bangkok"], "bn": ["থাইল্যান্ড"] },
+    "China":       { "en": ["china", "chinese", "beijing"], "bn": ["চীন"] },
+    "Pakistan":    { "en": ["pakistan", "pakistani", "islamabad"], "bn": ["পাকিস্তান"] },
+    "Myanmar":     { "en": ["myanmar"], "bn": ["মিয়ানমার"] },
+    "Egypt":       { "en": ["egypt", "egyptian"], "bn": ["মিশর", "মিসর"] },
+    "Turkey":      { "en": ["turkey", "turkish", "turkiye", "türkiye"], "bn": ["তুরস্ক"] },
+    "Ukraine":     { "en": ["ukraine", "ukrainian"], "bn": ["ইউক্রেন"] },
+    "Russia":      { "en": ["russia", "russian"], "bn": ["রাশিয়া"] },
+    "Vietnam":     { "en": ["vietnam", "vietnamese"], "bn": ["ভিয়েতনাম"] },
+    "Bangladesh":  { "en": ["bangladesh", "bangladeshi", "dhaka", "nbr"], "bn": ["বাংলাদেশ", "এনবিআর"] }
+  }
+}

@@ -59,6 +59,8 @@ class ForecastRequest(ApiModel):
     pipeline_lost_pct: float | None = Field(None, ge=0, le=100,
                                             description="shock only: % of today's pipeline that will not arrive "
                                                         "(used when pipelineLostT is not given)")
+    new_orders_lost_t_per_day: float = Field(0, ge=0, description="shock only: tonnes per day that were normally "
+                                                                  "ordered from the affected country and now stop")
     gap_threshold_days: float = Field(DEFAULT_GAP_THRESHOLD_DAYS, gt=0,
                                       description="gapDate = first day the forecast falls below this")
 
@@ -132,3 +134,29 @@ class AnomalyResult(ApiModel):
     reasons: list[str]
     reasons_bn: list[str]
     signals: AnomalySignals | None = None
+
+
+# ---------------------------------------------------------------------------
+# POST /radar/classify
+# ---------------------------------------------------------------------------
+class RadarCommodity(ApiModel):
+    id: str = Field(min_length=1, max_length=20)
+    names: list[str] = Field(default_factory=list, max_length=10, description="English and Bangla name from the database")
+
+
+class RadarRequest(ApiModel):
+    headline: str = Field(min_length=5, max_length=400, examples=["Brazil halts raw sugar exports"])
+    commodities: list[RadarCommodity] = Field(default_factory=list, max_length=500,
+                                              description="Optional: the commodities in the database, so that newly "
+                                                          "added ones are recognised by name")
+
+
+class RadarResponse(ApiModel):
+    commodity_id: str | None = Field(description="First commodity named in the headline, null if none")
+    commodity_ids: list[str] = Field(description="Every commodity named")
+    country: str | None = Field(description="Country that took the measure")
+    event_type: Literal["export_ban", "export_restriction", "duty_hike", "none"]
+    confidence: float
+    reason: str = Field(description="Why, in a few words")
+    model_version: str
+    used_fallback: bool

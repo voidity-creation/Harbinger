@@ -194,7 +194,14 @@ class Forecaster:
         return round((per or m["overall"])["model"]["mape"], 4)
 
     def predict(self, history: Sequence[Any], horizon_days: int, gap_threshold_days: float,
-                pipeline_lost_t: float = 0.0, commodity_id: str = "") -> dict:
+                pipeline_lost_t: float = 0.0, commodity_id: str = "",
+                new_orders_lost_t_per_day: float = 0.0) -> dict:
+        """
+        Shock scenario: pipeline_lost_t removes imports that are already on order.
+        new_orders_lost_t_per_day removes the orders that would normally still be placed with the
+        banned country. Without it the model assumes trade goes on as usual, which is far too rosy.
+        This is the case where no other country fills the gap.
+        """
         s = series_from_history(history)
         t = len(s.dos) - 1
         shift = pipeline_lost_t / s.demand_t if s.demand_t > 0 else 0.0
@@ -215,7 +222,8 @@ class Forecaster:
         rel = np.array([self.band_for(int(h)) for h in hs])
         lo, hi = mid * (1 + rel[:, 0]), mid * (1 + rel[:, 1])
 
-        mid, lo, hi = (np.clip(a - shift, 0.0, None) for a in (mid, lo, hi))
+        drift = new_orders_lost_t_per_day / s.demand_t * hs if s.demand_t > 0 else 0.0
+        mid, lo, hi = (np.clip(a - shift - drift, 0.0, None) for a in (mid, lo, hi))
         points, gap_date = [], None
         for i in range(horizon_days):
             day = s.dates[-1] + timedelta(i + 1)

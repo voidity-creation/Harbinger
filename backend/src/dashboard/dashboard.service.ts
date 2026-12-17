@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { SIMULATION_PREFIX } from '../alerts/alerts.service';
 
-/** Days-of-supply thresholds. "shock" is added later by the shock simulator (Dec 17). */
-function statusOf(days: number): 'stable' | 'watch' {
+/** Days-of-supply thresholds. "shock" comes on top, from an active import-shock alert (Dec 17). */
+export function statusOf(days: number): 'stable' | 'watch' {
   return days >= 45 ? 'stable' : 'watch';
 }
 
@@ -18,7 +19,8 @@ export class DashboardService {
     const rows = await this.db.query(
       `SELECT v.commodity_id, v.stock_t, v.pipeline_t, v.daily_demand_t, v.days_of_supply,
               f.gap_date::text AS gap_date, f.mape, f.model_version, f.created_at AS forecast_at,
-              (f.gap_date - (fp.first_day - 1)) AS gap_days
+              (f.gap_date - (fp.first_day - 1)) AS gap_days,
+              sh.alert_id AS shock_id, sh.title AS shock_title, sh.body AS shock_body
          FROM v_national_supply v
          LEFT JOIN LATERAL (
               SELECT forecast_id, gap_date, mape, model_version, created_at
@@ -28,6 +30,12 @@ export class DashboardService {
                LIMIT 1) f ON true
          LEFT JOIN LATERAL (
               SELECT MIN(target_date) AS first_day FROM forecast_points WHERE forecast_id = f.forecast_id) fp ON true
+         LEFT JOIN LATERAL (
+              SELECT alert_id, title, body FROM alerts
+               WHERE commodity_id = v.commodity_id AND alert_type = 'import' AND level = 'red'
+                 AND status <> 'dismissed' AND created_at > now() - interval '14 days'
+               ORDER BY created_at DESC, alert_id DESC
+               LIMIT 1) sh ON true
         ORDER BY v.commodity_id`,
     );
     return rows.map((r) => {
@@ -38,7 +46,11 @@ export class DashboardService {
         pipelineT: Number(r.pipeline_t),
         dailyDemandT: Number(r.daily_demand_t),
         daysOfSupply: days,
-        status: statusOf(days),
+        status: r.shock_id === null ? statusOf(days) : ('shock' as const),
+        activeShock:
+          r.shock_id === null
+            ? null
+            : { alertId: Number(r.shock_id), title: r.shock_title as string, body: r.shock_body as string, simulated: String(r.shock_title).startsWith(SIMULATION_PREFIX) },
         // AI forecast (null until the forecast job has run once)
         forecastGapDays: r.gap_days === null ? null : Number(r.gap_days), // days until supply < 30 days; null = no gap in 60 days
         forecastGapDate: r.gap_date,

@@ -19,6 +19,7 @@ export interface ForecastRequest {
   scenario?: 'normal' | 'shock';
   pipelineLostT?: number;
   pipelineLostPct?: number;
+  newOrdersLostTPerDay?: number;
   gapThresholdDays?: number;
 }
 
@@ -62,6 +63,24 @@ export interface AnomalyResult {
   reasons: string[];
   reasonsBn: string[];
   signals: Record<string, number> | null;
+}
+
+export type NewsEventType = 'export_ban' | 'export_restriction' | 'duty_hike' | 'none';
+
+export interface RadarRequest {
+  headline: string;
+  commodities?: { id: string; names: string[] }[];
+}
+
+export interface RadarResponse {
+  commodityId: string | null;
+  commodityIds: string[];
+  country: string | null;
+  eventType: NewsEventType;
+  confidence: number;
+  reason: string;
+  modelVersion: string;
+  usedFallback: boolean;
 }
 
 export interface AiHealth {

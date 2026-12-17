@@ -10,9 +10,10 @@ import { JobsModule } from './jobs/jobs.module';
 import { AlertsModule } from './alerts/alerts.module';
 import { PricesModule } from './prices/prices.module';
 import { ForecastsModule } from './forecasts/forecasts.module';
+import { ShockModule } from './shock/shock.module';
 import { HealthController } from './health/health.controller';
 
-// Root module. Still to come: shock (Dec 17), public (Dec 18).
+// Root module. Still to come: public (Dec 18).
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }), // reads backend/.env
@@ -26,6 +27,7 @@ import { HealthController } from './health/health.controller';
     AlertsModule, //   Dec 15: list alerts, regulator actions
     PricesModule, //   Dec 15: weekly prices
     ForecastsModule, // Dec 15: latest forecast for the dashboard chart
+    ShockModule, //    Dec 17: shock radar + shock simulator
   ],
   controllers: [HealthController],
 })

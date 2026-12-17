@@ -5,6 +5,16 @@
  */
 import { request, USE_MOCK } from './client';
 import { mock } from './mock';
+import type {
+  AlertAction,
+  AlertItem,
+  ImportSource,
+  NewsEventType,
+  RadarCheckResult,
+  RadarEvent,
+  RadarImpact,
+  SimulationResult,
+} from './types';
 import type { Commodity, CreatedMovement, LoginResponse, Movement, NewMovement, OverviewItem, StockItem, TraderProfile, User } from './types';
 
 export const api = {
@@ -25,4 +35,26 @@ export const api = {
     USE_MOCK ? mock.createMovement(body) : request<CreatedMovement>('POST', '/trader/movements', body),
 
   overview: () => (USE_MOCK ? mock.overview() : request<OverviewItem[]>('GET', '/dashboard/overview')),
+
+  // ---- alerts, shock radar, simulator (Dec 17). Used only by LiveDashboard, which is shown only with the real
+  //      backend, so there is no mock version. In mock mode the original demo Dashboard is shown instead.
+  alerts: (status?: 'open' | 'actioned' | 'dismissed') =>
+    request<AlertItem[]>('GET', `/alerts?limit=100${status ? `&status=${status}` : ''}`),
+
+  actOnAlert: (id: number, action: AlertAction) => request<AlertItem>('POST', `/alerts/${id}/action`, { action }),
+
+  importSources: (commodityId: string) =>
+    request<ImportSource[]>('GET', `/shock/sources?commodity=${encodeURIComponent(commodityId)}`),
+
+  simulateShock: (body: { commodityId: string; country?: string; pipelineLostPct?: number }) =>
+    request<SimulationResult>('POST', '/shock/simulate', body),
+
+  resetSimulation: () => request<{ removedAlerts: number }>('POST', '/shock/simulate/reset'),
+
+  radarEvents: () => request<RadarEvent[]>('GET', '/shock/radar?limit=8&onlyEvents=true'),
+
+  checkHeadline: (headline: string) => request<RadarCheckResult>('POST', '/shock/radar/check', { headline }),
+
+  confirmEvent: (id: number, eventType: NewsEventType) =>
+    request<RadarImpact>('POST', `/shock/radar/${id}/confirm`, { eventType }),
 };

@@ -74,4 +74,87 @@ export interface OverviewItem {
   dailyDemandT: number;
   daysOfSupply: number;
   status: 'stable' | 'watch' | 'shock';
+  // AI forecast and active shock (real backend only)
+  forecastGapDays?: number | null;
+  forecastGapDate?: string | null;
+  activeShock?: { alertId: number; title: string; body: string; simulated: boolean } | null;
+}
+
+/* ---------- alerts, shock radar and simulator (Dec 17) ---------- */
+export type AlertAction = 'send_dncrp' | 'approve_release' | 'notify_ministry' | 'dismiss';
+
+export interface AlertItem {
+  id: number;
+  type: 'hoarding' | 'release' | 'import' | 'shortage';
+  level: 'red' | 'amber';
+  commodityId: CommodityId;
+  title: string;
+  body: string;
+  confidence: number | null; // 0..1
+  reasons: string[];
+  status: 'open' | 'actioned' | 'dismissed';
+  action: AlertAction | null;
+  allowedActions: AlertAction[]; // the first one is the recommended action
+  actionedByName: string | null;
+  simulated: boolean;
+  newsHeadline: string | null;
+  createdAt: string;
+  actionedAt: string | null;
+}
+
+export interface ImportSource {
+  country: string;
+  qtyT: number;
+  shipments: number;
+}
+
+export interface SimulationResult {
+  commodityId: CommodityId;
+  country: string | null;
+  pipelineLostPct: number;
+  pipelineLostT: number;
+  shipmentsAffected: number;
+  daysLost: number;
+  before: OverviewItem;
+  after: OverviewItem;
+  divisions: { divisionId: number; nameEn: string; nameBn: string; before: number; daysOfSupply: number }[];
+  forecast: {
+    ok: boolean;
+    error?: string;
+    gapDate: string | null;
+    gapInDays: number | null;
+    normalGapDate: string | null;
+    points: { date: string; value: number; lower: number; upper: number }[];
+  };
+  newAlerts: AlertItem[];
+  updatedAlerts: AlertItem[];
+}
+
+export type NewsEventType = 'export_ban' | 'export_restriction' | 'duty_hike' | 'none';
+
+export interface RadarEvent {
+  id: number;
+  headline: string;
+  commodityId: CommodityId | null;
+  country: string | null;
+  eventType: NewsEventType;
+  confidence: number | null;
+  detectedAt: string;
+  source: string | null;
+  url: string | null;
+  alertCount: number;
+  needsReview: boolean;
+}
+
+export interface RadarImpact {
+  event: RadarEvent;
+  note: string;
+  simulation: SimulationResult | null;
+}
+
+export interface RadarCheckResult extends RadarEvent {
+  reason: string;
+  duplicate: boolean;
+  note: string;
+  impacts: RadarImpact[];
 }

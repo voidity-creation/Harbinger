@@ -14,9 +14,10 @@ from pathlib import Path
 
 import joblib
 
-from app.config import ANOMALY_FILE, FORECASTER_FILE
+from app.config import ANOMALY_FILE, FORECASTER_FILE, RADAR_FILE
 from app.models.anomaly_detector import HoardingDetector
 from app.models.forecaster import Forecaster
+from app.models.news_classifier import NewsClassifier
 
 log = logging.getLogger("ai-service")
 
@@ -35,9 +36,12 @@ def _load(path: Path) -> dict | None:
 class Registry:
     forecaster: Forecaster = Forecaster(None)
     detector: HoardingDetector = HoardingDetector(None)
+    radar: NewsClassifier = NewsClassifier(None)
 
     @classmethod
     def load(cls) -> None:
         cls.forecaster = Forecaster(_load(FORECASTER_FILE))
         cls.detector = HoardingDetector(_load(ANOMALY_FILE))
-        log.info("Forecaster: %s | Hoarding detector: %s", cls.forecaster.version, cls.detector.version)
+        cls.radar = NewsClassifier(_load(RADAR_FILE))
+        log.info("Forecaster: %s | Hoarding detector: %s | Shock radar: %s",
+                 cls.forecaster.version, cls.detector.version, cls.radar.version)

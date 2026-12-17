@@ -1,0 +1,68 @@
+{
+  "version": "radar-tfidf-lr-1",
+  "training_headlines": 239,
+  "cross_validation": {
+    "model_only": {
+      "n": 239,
+      "accuracy": 0.736,
+      "macro_f1": 0.741,
+      "false_alarms": 29,
+      "missed_events": 13
+    },
+    "rules_only": {
+      "n": 239,
+      "accuracy": 0.946,
+      "macro_f1": 0.947,
+      "false_alarms": 0,
+      "missed_events": 13
+    },
+    "combined": {
+      "n": 239,
+      "accuracy": 0.941,
+      "macro_f1": 0.939,
+      "false_alarms": 1,
+      "missed_events": 7
+    }
+  },
+  "real_headlines": {
+    "model_only": {
+      "n": 29,
+      "accuracy": 0.793,
+      "macro_f1": 0.732,
+      "false_alarms": 5,
+      "missed_events": 1
+    },
+    "rules_only": {
+      "n": 29,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "false_alarms": 0,
+      "missed_events": 0
+    },
+    "combined": {
+      "n": 29,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "false_alarms": 0,
+      "missed_events": 0
+    },
+    "commodity_correct": 29,
+    "country_correct": 29
+  },
+  "hard_headlines": {
+    "combined": {
+      "n": 26,
+      "accuracy": 0.731,
+      "macro_f1": 0.747,
+      "false_alarms": 3,
+      "missed_events": 1
+    },
+    "confident_only": {
+      "n": 13,
+      "accuracy": 0.923,
+      "macro_f1": 0.942,
+      "false_alarms": 0,
+      "missed_events": 1
+    }
+  }
+}

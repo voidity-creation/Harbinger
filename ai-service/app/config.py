@@ -11,13 +11,14 @@ import os
 from pathlib import Path
 
 SERVICE_NAME = "BazaarPulse AI service"
-SERVICE_VERSION = "1.0.0"
+SERVICE_VERSION = "1.1.0"
 
 # ai-service/ folder and the folder with the trained model files
 BASE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = Path(os.environ.get("MODEL_DIR", BASE_DIR / "artifacts"))
 FORECASTER_FILE = ARTIFACTS_DIR / "forecaster.joblib"
 ANOMALY_FILE = ARTIFACTS_DIR / "anomaly.joblib"
+RADAR_FILE = ARTIFACTS_DIR / "news_classifier.joblib"
 
 # Forecast defaults (the backend can override them per request)
 DEFAULT_HORIZON_DAYS = 60

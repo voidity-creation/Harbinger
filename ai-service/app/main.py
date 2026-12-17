@@ -9,7 +9,7 @@ Endpoints (see docs/API_CONTRACT.md, "AI service contract"):
     GET  /health          is it up, which models are loaded
     POST /forecast        supply-gap forecaster
     POST /anomaly/score   hoarding detector
-    (POST /radar/classify, the shock radar, is added on Dec 17)
+    POST /radar/classify  shock radar (news headline -> export ban / restriction / duty / none)
 
 The service is stateless: it never touches the database. The backend sends the
 data, gets the answer and saves it.
@@ -24,7 +24,7 @@ from fastapi import FastAPI
 
 from app.config import SERVICE_NAME, SERVICE_VERSION
 from app.models.registry import Registry
-from app.routers import anomaly, forecast, health
+from app.routers import anomaly, forecast, health, radar
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -38,14 +38,14 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=SERVICE_NAME,
     version=SERVICE_VERSION,
-    description="Supply-gap forecaster and hoarding detector for BazaarPulse. "
+    description="Supply-gap forecaster, hoarding detector and shock radar for BazaarPulse. "
                 "Called only by the BazaarPulse backend.",
     lifespan=lifespan,
 )
 app.include_router(health.router)
 app.include_router(forecast.router)
 app.include_router(anomaly.router)
-# Dec 17: from app.routers import radar  ->  app.include_router(radar.router)
+app.include_router(radar.router)
 
 
 @app.get("/", include_in_schema=False)

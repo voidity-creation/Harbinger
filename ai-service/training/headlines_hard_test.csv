@@ -1,0 +1,27 @@
+headline,label,commodity_id,country
+Delhi orders halt to sugar exports as festival demand surges,export_ban,sugar,India
+Thailand pulls the plug on raw sugar exports,export_ban,sugar,Thailand
+Indonesia to stop exporting palm oil from Monday,export_ban,oil,Indonesia
+Kuala Lumpur imposes ceiling on palm oil shipments,export_restriction,oil,Malaysia
+India requires prior approval for onion exports,export_restriction,onion,India
+"Pakistan onion exports restricted to 50,000 tonnes",export_restriction,onion,Pakistan
+Brazil weighs sugar export tax,duty_hike,sugar,Brazil
+India brings back 40% onion export duty,duty_hike,onion,India
+Bangladesh doubles regulatory duty on sugar imports,duty_hike,sugar,Bangladesh
+Palm oil duty lowered by India,none,oil,India
+India reopens onion exports after court order,none,onion,India
+"Sugar stocks enough for three months, says commerce adviser",none,sugar,
+Onion growers in India demand end to export ban,export_ban,onion,India
+"Ban on sugar exports by India will not affect Bangladesh, minister says",export_ban,sugar,India
+Edible oil traders fined in Chattogram,none,oil,
+India exports record onions to Bangladesh,none,onion,India
+Pakistan and China onions fill gap left by India,none,onion,
+Onion import permits suspended by Bangladesh,none,onion,Bangladesh
+Argentina strikes halt soybean oil exports,export_ban,oil,Argentina
+ভারত হঠাৎ পেঁয়াজ রপ্তানি বন্ধ করল,export_ban,onion,India
+চিনি রপ্তানিতে লাগাম টানল ভারত,export_restriction,sugar,India
+"রপ্তানি শুল্ক দ্বিগুণ করল ইন্দোনেশিয়া, বাড়বে পাম তেলের দাম",duty_hike,oil,Indonesia
+চিনি রপ্তানি বন্ধ করবে না ব্রাজিল,none,sugar,Brazil
+পেঁয়াজ রপ্তানি স্বাভাবিক রয়েছে ভারতের,none,onion,India
+"ভোজ্যতেলের বাজারে অভিযান, জরিমানা",none,oil,
+ভারত পেঁয়াজ রপ্তানিতে নতুন শর্ত দিয়েছে,export_restriction,onion,India

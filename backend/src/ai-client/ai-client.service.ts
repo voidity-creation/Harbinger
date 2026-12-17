@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { AiHealth, AnomalyRequest, AnomalyResult, ForecastRequest, ForecastResponse } from './ai.types';
+import { AiHealth, AnomalyRequest, AnomalyResult, ForecastRequest, ForecastResponse, RadarRequest, RadarResponse } from './ai.types';
 
 /**
  * The only place that talks to the AI service (ai-service/, Python FastAPI).
@@ -41,6 +41,11 @@ export class AiClientService {
   /** POST /anomaly/score → hoarding score + reasons per holder. null = AI unavailable. */
   scoreHoarding(body: AnomalyRequest): Promise<AnomalyResult[] | null> {
     return this.call<AnomalyResult[]>('POST', '/anomaly/score', body);
+  }
+
+  /** POST /radar/classify → what a news headline means for supply. null = AI unavailable. */
+  classifyHeadline(body: RadarRequest): Promise<RadarResponse | null> {
+    return this.call<RadarResponse>('POST', '/radar/classify', body);
   }
 
   /** For GET /api/jobs/status */

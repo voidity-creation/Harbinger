@@ -26,7 +26,7 @@ def camel(rows):
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["ok"] is True
-    assert set(r.json()["models"]) == {"forecaster", "hoardingDetector"}
+    assert set(r.json()["models"]) == {"forecaster", "hoardingDetector", "shockRadar"}
 
 
 def test_forecast_contract(client):
@@ -72,3 +72,16 @@ def test_api_key_when_configured(client, monkeypatch):
     assert client.post("/anomaly/score", json=body).status_code == 401
     assert client.post("/anomaly/score", json=body, headers={"X-AI-Key": "secret123"}).status_code == 200
     assert client.get("/health").status_code == 200          # health stays open for Render
+
+
+def test_shock_also_counts_orders_that_stop(client):
+    hist = camel(supply_history())
+    body = {"commodityId": "sugar", "history": hist, "scenario": "shock", "pipelineLostT": 20000}
+    usual = client.post("/forecast", json=body).json()["daysOfSupply"]
+    worse = client.post("/forecast", json={**body, "newOrdersLostTPerDay": 5000}).json()["daysOfSupply"]
+    # demand is 10,000 t/day, so 5,000 t/day of missing orders costs half a day of supply per day
+    assert worse[0]["value"] == pytest.approx(usual[0]["value"] - 0.5, abs=0.02)
+    assert worse[19]["value"] == pytest.approx(usual[19]["value"] - 10, abs=0.02)
+    normal = client.post("/forecast", json={"commodityId": "sugar", "history": hist, "newOrdersLostTPerDay": 5000}).json()
+    plain = client.post("/forecast", json={"commodityId": "sugar", "history": hist}).json()
+    assert normal["daysOfSupply"] == plain["daysOfSupply"]      # ignored unless scenario is "shock"

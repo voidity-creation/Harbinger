@@ -54,7 +54,7 @@ export class ForecastJob {
   async forecastOne(
     commodityId: string,
     asOf: string,
-    options: { scenario?: 'normal' | 'shock'; pipelineLostT?: number; pipelineLostPct?: number } = {},
+    options: { scenario?: 'normal' | 'shock'; pipelineLostT?: number; pipelineLostPct?: number; newOrdersLostTPerDay?: number } = {},
   ): Promise<ForecastOneResult & { response?: ForecastResponse }> {
     const history = await this.data.forecastHistory(commodityId, asOf);
     if (!history.length) return { commodityId, ok: false, error: 'no history' };
@@ -65,6 +65,7 @@ export class ForecastJob {
       scenario: options.scenario ?? 'normal',
       pipelineLostT: options.pipelineLostT,
       pipelineLostPct: options.pipelineLostPct,
+      newOrdersLostTPerDay: options.newOrdersLostTPerDay,
     });
     if (!response) return { commodityId, ok: false, error: 'AI service unavailable (previous forecast kept)' };
     const forecastId = await this.save(response);
