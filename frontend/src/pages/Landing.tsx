@@ -76,8 +76,8 @@ const ROLES = [
     tag: { en: 'For traders', bn: 'ব্যবসায়ীদের জন্য' },
     h: { en: 'Trader stock entry', bn: 'ব্যবসায়ীর মজুদ এন্ট্রি' },
     p: {
-      en: 'Scan a lot, log stock in or out, get a free digital stock receipt.',
-      bn: 'লট স্ক্যান করুন, মজুদ প্রবেশ বা বের লিখুন, বিনামূল্যে ডিজিটাল মজুদ রসিদ নিন।',
+      en: 'Log stock in or out, get a free digital stock receipt.',
+      bn: 'মজুদ প্রবেশ বা বের লিখুন, বিনামূল্যে ডিজিটাল মজুদ রসিদ নিন।',
     },
   },
   {

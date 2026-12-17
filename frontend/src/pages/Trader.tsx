@@ -8,30 +8,6 @@ import ErrorBox from '../components/ErrorBox';
 import { DISTRICT_BN } from '../districts';
 import { useAuth } from '../auth/AuthContext';
 
-function newLotId() {
-  const d = new Date();
-  const yymm = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}`;
-  return `LOT-${yymm}-${Math.floor(1000 + Math.random() * 9000)}`;
-}
-
-/** Decorative QR-style pattern generated from the lot ID (not a real QR code). */
-function LotCode({ seed }: { seed: string }) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const cells: boolean[] = [];
-  for (let i = 0; i < 81; i++) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    cells.push(((h >> 16) & 1) === 1);
-  }
-  return (
-    <svg className="lotcode" viewBox="0 0 9 9" aria-hidden="true">
-      {cells.map((on, i) =>
-        on ? <rect key={i} x={i % 9} y={Math.floor(i / 9)} width="1" height="1" fill="#0A1020" /> : null,
-      )}
-    </svg>
-  );
-}
-
 const HOLDER_TYPE = {
   cold_storage: { en: 'Cold storage', bn: 'হিমাগার' },
   importer: { en: 'Importer', bn: 'আমদানিকারক' },
@@ -163,7 +139,7 @@ export default function Trader() {
               </div>
               <div className="kpi-sub">
                 {s?.forecastDemandT14d != null
-                  ? t({ en: `AI forecast: buyers need ~${s.forecastDemandT14d} t in 14 days`, bn: `এআই পূর্বাভাস: ১৪ দিনে ক্রেতাদের প্রায় ${n(s.forecastDemandT14d)} টন লাগবে` })
+                  ? t({ en: `Likely sales in 14 days: ~${n(s.forecastDemandT14d)} t (from your last 4 weeks)`, bn: `১৪ দিনে সম্ভাব্য বিক্রি: প্রায় ${n(s.forecastDemandT14d)} টন (আপনার গত ৪ সপ্তাহের হিসাবে)` })
                   : s?.lastMovementAt
                     ? `${t({ en: 'Last movement', bn: 'শেষ চলাচল' })}: ${dateText(s.lastMovementAt)}`
                     : t({ en: 'No movements yet', bn: 'এখনো কোনো চলাচল নেই' })}
@@ -188,12 +164,7 @@ export default function Trader() {
 
             <label>
               {t({ en: 'Lot ID', bn: 'লট আইডি' })}
-              <div className="row">
-                <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder={t({ en: 'Leave empty to auto-generate', bn: 'খালি রাখলে নিজে তৈরি হবে' })} />
-                <button type="button" className="btn ghost sm" onClick={() => setLot(newLotId())}>
-                  ⌗ {t({ en: 'Scan QR', bn: 'QR স্ক্যান' })}
-                </button>
-              </div>
+              <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder={t({ en: 'Leave empty to auto-generate', bn: 'খালি রাখলে নিজে তৈরি হবে' })} />
             </label>
 
             <div className="row2">
@@ -230,9 +201,6 @@ export default function Trader() {
             <div className="receipt">
               <Tag tone="g">{t({ en: 'Digital stock receipt', bn: 'ডিজিটাল মজুদ রসিদ' })}</Tag>
               <div className="rc-body">
-                <div className="code-box">
-                  <LotCode seed={receipt.lotCode} />
-                </div>
                 <div>
                   <div className="rc-lot">{receipt.lotCode}</div>
                   <div className="rc-line">
@@ -257,7 +225,7 @@ export default function Trader() {
               <h3>{t({ en: 'Why traders log here', bn: 'ব্যবসায়ীরা কেন এখানে লেখেন' })}</h3>
               <ul className="clean">
                 <li>{t({ en: 'Free digital stock receipts for every lot', bn: 'প্রতিটি লটের জন্য বিনামূল্যে ডিজিটাল মজুদ রসিদ' })}</li>
-                <li>{t({ en: 'AI demand forecast from buyers in your area', bn: 'আপনার এলাকার ক্রেতাদের চাহিদার এআই পূর্বাভাস' })}</li>
+                <li>{t({ en: 'An estimate of what you will sell in the next 14 days', bn: 'আগামী ১৪ দিনে আপনার সম্ভাব্য বিক্রির হিসাব' })}</li>
                 <li>{t({ en: '“Verified trader” badge visible to buyers', bn: 'ক্রেতাদের কাছে দৃশ্যমান “যাচাইকৃত ব্যবসায়ী” ব্যাজ' })}</li>
                 <li>{t({ en: 'Proof you are not hoarding when prices move', bn: 'দাম ওঠানামায় আপনি মজুদদারি করছেন না তার প্রমাণ' })}</li>
               </ul>

@@ -164,6 +164,30 @@ export interface RadarCheckResult extends RadarEvent {
   impacts: RadarImpact[];
 }
 
+/* ---------- regulator dashboard: outlook ---------- */
+export interface DivisionSupply {
+  divisionId: number;
+  nameEn: string;
+  nameBn: string;
+  stockT: number;
+  stockDays: number; // only what is already in the division
+  daysOfSupply: number; // + imports on the way
+}
+
+export interface LatestForecast {
+  createdAt: string;
+  horizonDays: number;
+  gapDate: string | null;
+  mape: number | null; // 0.05 = typically 5% off
+  points: { date: string; value: number; lower: number | null; upper: number | null }[];
+}
+
+export interface WeeklyPrice {
+  weekStart: string;
+  wholesale: number | null;
+  retail: number | null;
+}
+
 /* ---------- public barometer and citizen reports (Dec 18) ---------- */
 export interface Division {
   id: number;

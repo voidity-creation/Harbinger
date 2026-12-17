@@ -203,8 +203,6 @@ ul.clean li::before { content: ''; position: absolute; left: 0; top: 7px; width:
 .receipt, .why { width: 100%; }
 .receipt { display: flex; flex-direction: column; gap: 14px; animation: slide 0.3s ease-out; }
 .rc-body { display: flex; gap: 16px; align-items: center; }
-.code-box { background: #fff; padding: 8px; border-radius: 10px; flex-shrink: 0; }
-.lotcode { width: 96px; height: 96px; display: block; shape-rendering: crispEdges; }
 .rc-lot { font-family: ui-monospace, monospace; font-weight: 700; font-size: 16px; color: var(--g); }
 .rc-line { font-size: 14px; margin-top: 4px; }
 .ledger { margin-top: 18px; }

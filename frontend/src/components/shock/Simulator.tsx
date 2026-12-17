@@ -3,6 +3,7 @@ import { api } from '../../api/endpoints';
 import type { Commodity, ImportSource, SimulationResult } from '../../api/types';
 import { errorText, useLang } from '../../i18n';
 import { Card, Tag, coverTone } from '../Ui';
+import SupplyChart from '../charts/SupplyChart';
 import { countryText } from './text';
 
 /** "What if this country stops exporting?" The backend calculates it from the real shipments on order. */
@@ -108,7 +109,7 @@ function ResultView({ r }: { r: SimulationResult }) {
       {f.ok ? (
         <>
           <div className="f-l" style={{ marginTop: 14 }}>{t({ en: 'AI forecast after the shock, next 60 days', bn: 'শকের পর এআই পূর্বাভাস, আগামী ৬০ দিন' })}</div>
-          <ForecastLine points={f.points} />
+          <SupplyChart points={f.points} />
           <div className={`f-v ${f.gapDate ? 'c-r' : 'c-g'}`}>
             {f.gapDate
               ? t({
@@ -147,33 +148,5 @@ function ResultView({ r }: { r: SimulationResult }) {
         <span><i className="bg-r" /> &lt; {n(30)}</span>
       </div>
     </div>
-  );
-}
-
-/** Days of supply for the next 60 days with the 30-day safety line. */
-function ForecastLine({ points }: { points: { date: string; value: number }[] }) {
-  const { t, n } = useLang();
-  const w = 520, h = 170, left = 30, right = 10, top = 12, bottom = 22;
-  const max = Math.ceil(Math.max(40, ...points.map((p) => p.value)) / 10) * 10;
-  const x = (i: number) => left + (i * (w - left - right)) / Math.max(points.length - 1, 1);
-  const y = (v: number) => h - bottom - (v * (h - top - bottom)) / max;
-  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ');
-  const first = points[0]?.value ?? 0;
-  const last = points[points.length - 1]?.value ?? 0;
-  return (
-    <svg className="sk-chart" viewBox={`0 0 ${w} ${h}`} role="img"
-      aria-label={t({ en: `From ${first.toFixed(0)} to ${last.toFixed(0)} days of supply in 60 days`, bn: `৬০ দিনে ${n(first)} থেকে ${n(last)} দিনের সরবরাহ` })}>
-      {[0, max / 2, max].map((v) => (
-        <g key={v}>
-          <line x1={left} x2={w - right} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          <text x={left - 6} y={y(v) + 4} textAnchor="end">{n(v)}</text>
-        </g>
-      ))}
-      <line x1={left} x2={w - right} y1={y(30)} y2={y(30)} stroke="var(--r)" strokeDasharray="5 5" />
-      <text x={w - right} y={y(30) - 5} textAnchor="end" className="sk-limit">{t({ en: '30-day safety line', bn: '৩০ দিনের নিরাপদ সীমা' })}</text>
-      <polyline points={line} fill="none" stroke="var(--b)" strokeWidth="2.5" strokeLinejoin="round" />
-      <text x={left} y={h - 5}>{t({ en: 'today', bn: 'আজ' })}</text>
-      <text x={w - right} y={h - 5} textAnchor="end">{t({ en: '+60 days', bn: '+৬০ দিন' })}</text>
-    </svg>
   );
 }

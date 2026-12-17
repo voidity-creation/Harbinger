@@ -10,7 +10,9 @@ import type {
   AlertItem,
   BarometerItem,
   Division,
+  DivisionSupply,
   ImportSource,
+  LatestForecast,
   NewReport,
   NewsEventType,
   RadarCheckResult,
@@ -19,6 +21,7 @@ import type {
   ReportResult,
   ReportSummary,
   RumourAnswer,
+  WeeklyPrice,
   SimulationResult,
 } from './types';
 import type { Commodity, CreatedMovement, LoginResponse, Movement, NewMovement, OverviewItem, StockItem, TraderProfile, User } from './types';
@@ -41,6 +44,16 @@ export const api = {
     USE_MOCK ? mock.createMovement(body) : request<CreatedMovement>('POST', '/trader/movements', body),
 
   overview: () => (USE_MOCK ? mock.overview() : request<OverviewItem[]>('GET', '/dashboard/overview')),
+
+  // ---- dashboard outlook: division view, everyday forecast, prices. Real backend only, like the block below.
+  divisionSupply: (commodityId: string) =>
+    request<DivisionSupply[]>('GET', `/dashboard/divisions?commodity=${encodeURIComponent(commodityId)}`),
+
+  latestForecast: (commodityId: string) =>
+    request<LatestForecast>('GET', `/forecasts/latest?commodity=${encodeURIComponent(commodityId)}`),
+
+  weeklyPrices: (commodityId: string) =>
+    request<WeeklyPrice[]>('GET', `/prices?commodity=${encodeURIComponent(commodityId)}&weeks=12`),
 
   // ---- alerts, shock radar, simulator (Dec 17). Used only by LiveDashboard, which is shown only with the real
   //      backend, so there is no mock version. In mock mode the original demo Dashboard is shown instead.
