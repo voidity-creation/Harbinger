@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsNumber, IsOptional, IsString, Matches, MaxLength, Max, Min } from 'class-validator';
 
 export class CreateMovementDto {
-  @ApiPropertyOptional({ example: 'LOT-2612-4821', description: 'QR lot code. Leave empty to generate one.' })
+  @ApiPropertyOptional({ example: 'LOT-2612-4821', description: 'Lot code. Leave empty to generate one.' })
   @IsOptional()
   @IsString()
   @Matches(/^[A-Za-z0-9-]{3,30}$/, { message: 'lotCode may only contain letters, numbers and dashes (3–30 characters)' })

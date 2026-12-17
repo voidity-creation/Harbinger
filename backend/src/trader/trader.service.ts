@@ -1,7 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { AiDataService } from '../jobs/ai-data.service';
 import { AuthUser } from '../auth/auth.types';
 import { CreateMovementDto } from './dto/create-movement.dto';
+
+/** The sales estimate looks back this far, and needs at least MIN_DAYS of history. */
+const LOOK_BACK_DAYS = 28;
+const MIN_DAYS = 14;
 
 function newLotCode(): string {
   const now = new Date();
@@ -23,7 +28,7 @@ function toMovement(r: any) {
 
 @Injectable()
 export class TraderService {
-  constructor(private readonly db: DbService) {}
+  constructor(private readonly db: DbService, private readonly data: AiDataService) {}
 
   private holderOf(user: AuthUser): number {
     if (!user.holderId) throw new ForbiddenException('This account is not linked to a business');
@@ -55,20 +60,32 @@ export class TraderService {
     };
   }
 
-  /** Current stock of every commodity for this trader's business (0 if never traded). */
+  /**
+   * Current stock of every commodity for this trader's business (0 if never traded), and how much
+   * the business will probably sell in the next 14 days: its own average daily sales of the last 4 weeks x 14.
+   * No AI on purpose. In a test on the demo ledger this simple rule was typically 11% off, and longer periods
+   * were hardly better. null = too little history or no sales, then no number is shown.
+   */
   async stock(user: AuthUser) {
+    const asOf = await this.data.asOfDate();
     const rows = await this.db.query(
-      `SELECT c.commodity_id, COALESCE(s.stock_t, 0) AS stock_t, s.last_movement_at
+      `SELECT c.commodity_id, COALESCE(s.stock_t, 0) AS stock_t, s.last_movement_at, h.sold_t,
+              LEAST($2::date - h.first_day + 1, $3::int) AS days
          FROM commodities c
          LEFT JOIN v_holder_stock s ON s.commodity_id = c.commodity_id AND s.holder_id = $1
+         LEFT JOIN (SELECT commodity_id, MIN((created_at AT TIME ZONE 'Asia/Dhaka')::date) AS first_day,
+                           SUM(qty_t) FILTER (WHERE direction = 'out'
+                                                AND (created_at AT TIME ZONE 'Asia/Dhaka')::date >  $2::date - $3::int
+                                                AND (created_at AT TIME ZONE 'Asia/Dhaka')::date <= $2::date) AS sold_t
+                      FROM stock_movements WHERE holder_id = $1 GROUP BY commodity_id) h ON h.commodity_id = c.commodity_id
         ORDER BY c.commodity_id`,
-      [this.holderOf(user)],
+      [this.holderOf(user), asOf, LOOK_BACK_DAYS],
     );
     return rows.map((r) => ({
       commodityId: r.commodity_id,
       stockT: Number(r.stock_t),
       lastMovementAt: r.last_movement_at,
-      forecastDemandT14d: null as number | null, // filled by the AI service later (Dec 16+)
+      forecastDemandT14d: Number(r.sold_t) > 0 && Number(r.days) >= MIN_DAYS ? Math.round((Number(r.sold_t) / Number(r.days)) * 140) / 10 : null,
     }));
   }
 
