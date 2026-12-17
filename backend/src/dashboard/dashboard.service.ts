@@ -1,6 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { DbService } from '../db/db.service';
 import { SIMULATION_PREFIX } from '../alerts/alerts.service';
+import { DIVISION_DEMAND_SHARE } from './division-demand';
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+export interface DivisionRow {
+  divisionId: number;
+  nameEn: string;
+  nameBn: string;
+  stockT: number;
+  demandT: number; // per day
+}
 
 /** Days-of-supply thresholds. "shock" comes on top, from an active import-shock alert (Dec 17). */
 export function statusOf(days: number): 'stable' | 'watch' {
@@ -67,5 +78,45 @@ export class DashboardService {
         forecastAt: r.forecast_at ? new Date(r.forecast_at).toISOString() : null,
       };
     });
+  }
+
+  /**
+   * Days of supply per division. stockDays = only what is already in the division.
+   * daysOfSupply also counts imports on the way, shared out by demand, like the national number.
+   * The shock simulator starts from the same stock figures.
+   */
+  async divisions(commodityId: string) {
+    const rows = await this.db.query(`SELECT pipeline_t, daily_demand_t FROM v_national_supply WHERE commodity_id = $1`, [commodityId]);
+    if (!rows.length) throw new NotFoundException(`Commodity "${commodityId.slice(0, 40)}" not found`);
+    const demand = Number(rows[0].daily_demand_t);
+    const importDays = Number(rows[0].pipeline_t) / demand;
+    return (await this.divisionStock(commodityId, demand)).map((d) => ({
+      divisionId: d.divisionId,
+      nameEn: d.nameEn,
+      nameBn: d.nameBn,
+      stockT: d.stockT,
+      stockDays: r1(d.stockT / d.demandT),
+      daysOfSupply: r1(d.stockT / d.demandT + importDays),
+    }));
+  }
+
+  /** Stock and daily demand of every division (demand is split by population share). */
+  async divisionStock(commodityId: string, nationalDemandT: number): Promise<DivisionRow[]> {
+    const rows = await this.db.query(
+      `SELECT d.division_id, d.name_en, d.name_bn, GREATEST(COALESCE(s.stock_t, 0), 0) AS stock_t
+         FROM divisions d
+         LEFT JOIN v_division_stock s ON s.division_id = d.division_id AND s.commodity_id = $1
+        ORDER BY d.division_id`,
+      [commodityId],
+    );
+    const share = (id: number) => DIVISION_DEMAND_SHARE[id] ?? 1 / rows.length;
+    const total = rows.reduce((s, r) => s + share(Number(r.division_id)), 0);
+    return rows.map((r) => ({
+      divisionId: Number(r.division_id),
+      nameEn: r.name_en,
+      nameBn: r.name_bn,
+      stockT: Number(r.stock_t),
+      demandT: (nationalDemandT * share(Number(r.division_id))) / total,
+    }));
   }
 }
