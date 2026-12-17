@@ -25,11 +25,16 @@ echo "[2/5] Tables"
 if [ "$(db -Atc "select to_regclass('public.holders') is not null")" = "f" ]; then
   docker cp database/. bazaarpulse-db:/database
   db -q -1 -f /database/run_all.sql
+else # database made by an older version: add what came later (safe to repeat)
+  db -q < /dev/null -c "$(cat database/schema/06_bangla_alerts.sql)"
 fi
 
-echo "[3/5] Sample data"
+echo "[3/5] Python packages and sample data"
+PY="$HOME/.bazaarpulse-venv/bin/python"
+[ -x "$PY" ] || python3 -m venv "$HOME/.bazaarpulse-venv"
+"$PY" -m pip install -q -r ai-service/requirements.txt
 if [ "$(db -Atc 'select count(*) from holders')" = "0" ]; then
-  (cd ai-service && python3 -m pip install -q -r requirements.txt && DATABASE_URL="$URL" python3 -m data_gen.generate)
+  (cd ai-service && DATABASE_URL="$URL" "$PY" -m data_gen.generate)
 fi
 
 echo "[4/5] Packages and demo logins"
@@ -42,8 +47,18 @@ if [ "$(db -Atc 'select count(*) from users')" = "0" ]; then
   (cd backend && npm run -s seed:demo)
 fi
 
-echo "[5/5] Starting. Open ports 3000 (add /api/docs) and 5173 from the Ports tab."
+echo "[5/5] Starting. Wait about 30 seconds, then open port 5173 from the Ports tab."
+# The website sends /api requests to the backend through port 5173, so only that port has to be opened.
+cat > frontend/node_modules/.dev.vite.config.mjs <<'EOF'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+export default defineConfig({
+  plugins: [react()],
+  server: { host: true, port: 5173, strictPort: true, allowedHosts: true, proxy: { '/api': 'http://localhost:3000' } },
+});
+EOF
 trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM
-(cd backend && npm run start:dev) &
-(cd frontend && npm run dev) &
+(cd ai-service && exec "$PY" -m uvicorn app.main:app --port 8000) &
+(cd backend && AI_SERVICE_URL=http://localhost:8000 AI_SERVICE_KEY= npm run start:dev) &
+(cd frontend && VITE_USE_MOCK=false VITE_API_URL=/api npx vite --config node_modules/.dev.vite.config.mjs) &
 wait
