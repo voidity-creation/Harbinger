@@ -20,7 +20,8 @@ export class DashboardService {
       `SELECT v.commodity_id, v.stock_t, v.pipeline_t, v.daily_demand_t, v.days_of_supply,
               f.gap_date::text AS gap_date, f.mape, f.model_version, f.created_at AS forecast_at,
               (f.gap_date - (fp.first_day - 1)) AS gap_days,
-              sh.alert_id AS shock_id, sh.title AS shock_title, sh.body AS shock_body
+              sh.alert_id AS shock_id, sh.title AS shock_title, sh.body AS shock_body,
+              sh.title_bn AS shock_title_bn, sh.body_bn AS shock_body_bn
          FROM v_national_supply v
          LEFT JOIN LATERAL (
               SELECT forecast_id, gap_date, mape, model_version, created_at
@@ -31,7 +32,7 @@ export class DashboardService {
          LEFT JOIN LATERAL (
               SELECT MIN(target_date) AS first_day FROM forecast_points WHERE forecast_id = f.forecast_id) fp ON true
          LEFT JOIN LATERAL (
-              SELECT alert_id, title, body FROM alerts
+              SELECT alert_id, title, body, title_bn, body_bn FROM alerts
                WHERE commodity_id = v.commodity_id AND alert_type = 'import' AND level = 'red'
                  AND status <> 'dismissed' AND created_at > now() - interval '14 days'
                ORDER BY created_at DESC, alert_id DESC
@@ -50,7 +51,14 @@ export class DashboardService {
         activeShock:
           r.shock_id === null
             ? null
-            : { alertId: Number(r.shock_id), title: r.shock_title as string, body: r.shock_body as string, simulated: String(r.shock_title).startsWith(SIMULATION_PREFIX) },
+            : {
+                alertId: Number(r.shock_id),
+                title: r.shock_title as string,
+                titleBn: (r.shock_title_bn ?? r.shock_title) as string,
+                body: r.shock_body as string,
+                bodyBn: (r.shock_body_bn ?? r.shock_body) as string,
+                simulated: String(r.shock_title).startsWith(SIMULATION_PREFIX),
+              },
         // AI forecast (null until the forecast job has run once)
         forecastGapDays: r.gap_days === null ? null : Number(r.gap_days), // days until supply < 30 days; null = no gap in 60 days
         forecastGapDate: r.gap_date,

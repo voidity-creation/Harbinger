@@ -19,6 +19,7 @@ export interface HoardingCommodityResult {
  * Hoarding job: for every commodity, send each holder's last 81 days to the AI
  * hoarding detector (POST /anomaly/score) and create a red 'hoarding' alert
  * (+ alert_reasons) for every holder the AI scores red (score >= 0.8).
+ * Title, text and reasons are stored in English and Bangla (the AI sends both).
  * A holder that already has an OPEN hoarding alert for that commodity gets no
  * duplicate. Once the regulator actions or dismisses it, a new one can be raised.
  */
@@ -81,27 +82,42 @@ export class AnomalyJob {
       // lock the holder row so two runs at the same moment can't both insert
       await client.query(`SELECT 1 FROM holders WHERE holder_id = $1 FOR UPDATE`, [s.holderId]);
       const open = await client.query(
-        `SELECT 1 FROM alerts
+        `SELECT alert_id, title_bn FROM alerts
           WHERE alert_type = 'hoarding' AND status = 'open' AND holder_id = $1 AND commodity_id = $2 LIMIT 1`,
         [s.holderId, commodityId],
       );
-      if (open.rowCount) return false;
+      // an open alert from before Dec 18 has no Bangla text: replace it once with today's version
+      const outdated = open.rowCount ? open.rows[0].title_bn === null : false;
+      if (open.rowCount && !outdated) return false;
 
-      const reasons = [...new Set(s.reasons.map((r) => r.trim().slice(0, 200)).filter(Boolean))];
+      const bnOf = new Map(s.reasons.map((r, i) => [r.trim().slice(0, 200), (s.reasonsBn?.[i] ?? r).trim().slice(0, 600)] as const).filter(([en]) => en));
+      const reasons = [...bnOf.keys()];
+      const reasonsBn = [...bnOf.values()];
       const title = `Hoarding signal · ${holder.name} (${holder.licenceNo})`.slice(0, 160);
       const body = reasons.length ? reasons.join('. ') + '.' : 'Unusual stock behaviour detected by the AI.';
-      const row = await client.query(
-        `INSERT INTO alerts (alert_type, level, title, body, confidence, commodity_id, holder_id, division_id)
-         VALUES ('hoarding', 'red', $1, $2, $3, $4, $5, $6) RETURNING alert_id`,
-        [title, body, Math.min(Math.max(s.score, 0), 1), commodityId, s.holderId, holder.divisionId],
-      );
+      const titleBn = `মজুদদারির সংকেত · ${holder.name} (${holder.licenceNo})`.slice(0, 200);
+      const bodyBn = reasonsBn.length ? reasonsBn.join('। ') + '।' : 'এআই অস্বাভাবিক মজুদ আচরণ শনাক্ত করেছে।';
+      const confidence = Math.min(Math.max(s.score, 0), 1);
+      let alertId: number;
+      if (outdated) {
+        alertId = open.rows[0].alert_id;
+        await client.query(`UPDATE alerts SET body = $2, title_bn = $3, body_bn = $4, confidence = $5 WHERE alert_id = $1`, [alertId, body, titleBn, bodyBn, confidence]);
+        await client.query(`DELETE FROM alert_reasons WHERE alert_id = $1`, [alertId]);
+      } else {
+        const row = await client.query(
+          `INSERT INTO alerts (alert_type, level, title, body, confidence, commodity_id, holder_id, division_id, title_bn, body_bn)
+           VALUES ('hoarding', 'red', $1, $2, $3, $4, $5, $6, $7, $8) RETURNING alert_id`,
+          [title, body, confidence, commodityId, s.holderId, holder.divisionId, titleBn, bodyBn],
+        );
+        alertId = row.rows[0].alert_id;
+      }
       if (reasons.length) {
         await client.query(
-          `INSERT INTO alert_reasons (alert_id, reason) SELECT $1, unnest($2::text[])`,
-          [row.rows[0].alert_id, reasons],
+          `INSERT INTO alert_reasons (alert_id, reason, reason_bn) SELECT $1, t.en, t.bn FROM unnest($2::text[], $3::text[]) AS t(en, bn)`,
+          [alertId, reasons, reasonsBn],
         );
       }
-      return true;
+      return !outdated;
     });
   }
 }

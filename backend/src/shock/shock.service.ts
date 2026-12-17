@@ -5,6 +5,7 @@ import { NewsEventType, RadarResponse } from '../ai-client/ai.types';
 import { AlertsService } from '../alerts/alerts.service';
 import { CommoditiesService } from '../commodities/commodities.service';
 import { SimulatorService } from './simulator.service';
+import { bnCountry, bnNum } from '../common/bangla';
 import { radarMinConfidence, restrictionLossPct } from './shock.config';
 import { CheckHeadlineDto, ConfirmEventDto, SimulateShockDto } from './dto/shock.dto';
 
@@ -22,6 +23,7 @@ type Simulation = Awaited<ReturnType<SimulatorService['simulate']>>;
 interface Impact {
   event: ReturnType<typeof toJson>;
   note: string; // what the radar did and why, in plain words
+  noteBn: string;
   simulation: Simulation | null;
   newAlerts: Alert[];
   updatedAlerts: Alert[];
@@ -101,6 +103,7 @@ export class ShockService {
       reason: result.reason,
       duplicate,
       note: first.note,
+      noteBn: first.noteBn,
       impacts, // one per commodity named in the headline
     };
   }
@@ -158,33 +161,42 @@ export class ShockService {
   /** Decide what a saved event means and store the alerts. */
   private async react(eventId: number, duplicate: boolean): Promise<Impact> {
     const event = await this.getEvent(eventId);
-    const done = async (note: string, part: Partial<Impact> = {}): Promise<Impact> => ({
+    const done = async (note: string, noteBn: string, part: Partial<Impact> = {}): Promise<Impact> => ({
       event: await this.getEvent(eventId), // again: the alert count may have changed
       note,
+      noteBn,
       simulation: null,
       newAlerts: [],
       updatedAlerts: [],
       ...part,
     });
 
-    if (duplicate) return done('This headline was already checked in the last 24 hours. No new alerts.');
+    if (duplicate) return done('This headline was already checked in the last 24 hours. No new alerts.', 'এই শিরোনাম গত ২৪ ঘণ্টায় একবার যাচাই করা হয়েছে। নতুন সতর্কবার্তা নেই।');
     if (event.eventType === 'none') {
       const open = event.commodityId && event.country ? await this.activeAlert(event.commodityId, event.country) : null;
       return done(
         open
           ? `No new measure found. Alert #${open} about ${event.country} is still active: if this news means the measure is over, close that alert.`
           : 'No trade measure found. Saved, no alert needed.',
+        open
+          ? `নতুন কোনো ব্যবস্থা পাওয়া যায়নি। ${bnCountry(event.country!)} নিয়ে সতর্কবার্তা #${bnNum(open)} এখনও সক্রিয়: এই সংবাদের অর্থ যদি হয় ব্যবস্থাটি শেষ, তাহলে সেটি বন্ধ করুন।`
+          : 'কোনো বাণিজ্য ব্যবস্থা পাওয়া যায়নি। সংরক্ষিত হয়েছে, সতর্কবার্তার প্রয়োজন নেই।',
       );
     }
-    if (!event.commodityId) return done('A trade measure, but not about a commodity on the ledger. Saved, no alert.');
+    if (!event.commodityId) return done('A trade measure, but not about a commodity on the ledger. Saved, no alert.', 'এটি একটি বাণিজ্য ব্যবস্থা, তবে খতিয়ানের কোনো পণ্য নিয়ে নয়। সংরক্ষিত হয়েছে, সতর্কবার্তা নেই।');
     if (event.needsReview) {
-      return done(`The AI is not sure (${Math.round((event.confidence ?? 0) * 100)}%). Please read the headline and confirm or correct it. No alert until then.`);
+      const pct = Math.round((event.confidence ?? 0) * 100);
+      return done(
+        `The AI is not sure (${pct}%). Please read the headline and confirm or correct it. No alert until then.`,
+        `এআই নিশ্চিত নয় (${bnNum(pct)}%)। শিরোনামটি পড়ে নিশ্চিত বা সংশোধন করুন। তার আগে কোনো সতর্কবার্তা দেওয়া হবে না।`,
+      );
     }
     if (event.eventType !== 'duty_hike' && event.country === HOME_COUNTRY) {
-      return done("Bangladesh's own export measure keeps stock in the country. No import shock.");
+      return done("Bangladesh's own export measure keeps stock in the country. No import shock.", 'বাংলাদেশের নিজস্ব রপ্তানি ব্যবস্থায় পণ্য দেশেই থাকে। আমদানি শক নেই।');
     }
 
-    const name = (await this.commodities.findAll()).find((c) => c.id === event.commodityId)!.nameEn;
+    const { nameEn: name, nameBn } = (await this.commodities.findAll()).find((c) => c.id === event.commodityId)!;
+    const news: [string, string] = [`News: ${event.headline}`, `সংবাদ: ${event.headline}`];
     const base = {
       type: 'import' as const,
       level: 'amber' as const,
@@ -198,19 +210,23 @@ export class ShockService {
       const alert = await this.raise({
         ...base,
         title: `Duty change · ${name}${event.country ? ` · ${event.country}` : ''}`,
+        titleBn: `শুল্ক পরিবর্তন · ${nameBn}${event.country ? ` · ${bnCountry(event.country)}` : ''}`,
         body: `A higher duty${who} makes ${name.toLowerCase()} imports more expensive. Shipments on order still arrive, so supply is unchanged for now. Watch prices and new orders.`,
-        reasons: [`News: ${event.headline}`],
+        bodyBn: `শুল্ক বাড়ায়${event.country ? ` (${bnCountry(event.country)})` : ''} ${nameBn} আমদানির খরচ বাড়বে। অর্ডার করা চালান তবু আসবে, তাই আপাতত সরবরাহ অপরিবর্তিত। দাম ও নতুন অর্ডারের দিকে নজর রাখুন।`,
+        reasons: [news],
       });
-      return done('Duty increase: import watch alert stored. Shipments already on order are not affected.', alert);
+      return done('Duty increase: import watch alert stored. Shipments already on order are not affected.', 'শুল্ক বৃদ্ধি: আমদানি নজরদারির সতর্কবার্তা সংরক্ষিত। অর্ডার করা চালানে প্রভাব নেই।', alert);
     }
     if (!event.country) {
       const alert = await this.raise({
         ...base,
         title: `Import watch · ${name} · country unknown`,
+        titleBn: `আমদানি নজরদারি · ${nameBn} · দেশ অজানা`,
         body: `The headline reports an export measure on ${name.toLowerCase()} but does not name the country. Check the source, then run the shock simulation for that country.`,
-        reasons: [`News: ${event.headline}`],
+        bodyBn: `শিরোনামে ${nameBn} রপ্তানির ওপর ব্যবস্থার কথা আছে, কিন্তু দেশের নাম নেই। সূত্র যাচাই করুন, তারপর সেই দেশের জন্য শক সিমুলেশন চালান।`,
+        reasons: [news],
       });
-      return done('Country not named: alert stored, simulation not run because the affected shipments are unknown.', alert);
+      return done('Country not named: alert stored, simulation not run because the affected shipments are unknown.', 'দেশের নাম নেই: সতর্কবার্তা সংরক্ষিত, তবে কোন চালান ক্ষতিগ্রস্ত তা অজানা বলে সিমুলেশন চালানো হয়নি।', alert);
     }
 
     const ban = event.eventType === 'export_ban';
@@ -223,7 +239,9 @@ export class ShockService {
       newsEventId: event.id,
       confidence: event.confidence ?? undefined,
       headline: event.headline,
-      assumption: ban ? undefined : `Assumption: a restriction stops ${restrictionLossPct()}% of shipments`,
+      assumption: ban
+        ? undefined
+        : [`Assumption: a restriction stops ${restrictionLossPct()}% of shipments`, `অনুমান: সীমিতকরণে ${bnNum(restrictionLossPct())}% চালান আটকে যায়`],
     });
     this.logger.log(`Radar: ${event.eventType} ${event.country}/${event.commodityId}: ${simulation.newAlerts.length} new, ${simulation.updatedAlerts.length} updated alert(s)`);
     const { newAlerts, updatedAlerts } = simulation;
@@ -231,6 +249,9 @@ export class ShockService {
       simulation.pipelineLostT > 0
         ? `${ban ? 'Export ban' : 'Export restriction'}: forecast re-run, ${newAlerts.length} new and ${updatedAlerts.length} updated alert(s).`
         : `${event.country} has no ${name.toLowerCase()} shipments on order for Bangladesh, so supply is unchanged. Watch alert stored.`,
+      simulation.pipelineLostT > 0
+        ? `${ban ? 'রপ্তানি নিষেধাজ্ঞা' : 'রপ্তানি সীমিতকরণ'}: পূর্বাভাস আবার চালানো হয়েছে, ${bnNum(newAlerts.length)}টি নতুন ও ${bnNum(updatedAlerts.length)}টি হালনাগাদ সতর্কবার্তা।`
+        : `${bnCountry(event.country)} থেকে বাংলাদেশের জন্য ${nameBn} এর কোনো চালান অর্ডারে নেই, তাই সরবরাহ অপরিবর্তিত। নজরদারির সতর্কবার্তা সংরক্ষিত।`,
       { simulation, newAlerts, updatedAlerts },
     );
   }
