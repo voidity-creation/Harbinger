@@ -7,4 +7,5 @@
 \ir schema/03_ledger.sql
 \ir schema/04_market.sql
 \ir schema/05_intelligence.sql
+\ir schema/06_bangla_alerts.sql
 \ir seed/01_reference_data.sql
