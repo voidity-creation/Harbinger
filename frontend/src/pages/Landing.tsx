@@ -93,7 +93,7 @@ const ROLES = [
 ];
 
 export default function Landing() {
-  const { t } = useLang();
+  const { t, n } = useLang();
 
   return (
     <div className="page landing">
@@ -157,7 +157,7 @@ export default function Landing() {
         <div className="grid g4 steps">
           {STEPS.map((s, i) => (
             <Card key={i} className={i === 2 ? 'step ai' : 'step'}>
-              <div className="n">{i + 1}</div>
+              <div className="n">{n(i + 1)}</div>
               <h3>{t(s.h)}</h3>
               <p>{t(s.p)}</p>
             </Card>

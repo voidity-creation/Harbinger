@@ -26,7 +26,7 @@ export default function Nav({ route }: { route: Route }) {
         </span>
       </a>
 
-      <button className="burger" aria-label="Menu" onClick={() => setOpen(!open)}>
+      <button className="burger" aria-label={t({ en: 'Menu', bn: 'মেনু' })} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span />
         <span />
         <span />
@@ -53,7 +53,7 @@ export default function Nav({ route }: { route: Route }) {
             {t({ en: 'Log in', bn: 'লগ ইন' })}
           </a>
         )}
-        <div className="toggle" role="group" aria-label="Language">
+        <div className="toggle" role="group" aria-label={t({ en: 'Language', bn: 'ভাষা' })}>
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
             EN
           </button>

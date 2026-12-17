@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from './AuthContext';
-import { useLang } from '../i18n';
+import { errorText, useLang } from '../i18n';
 import { USE_MOCK } from '../api/client';
 import { Card, Logo } from '../components/Ui';
 
@@ -50,7 +50,7 @@ export default function LoginPage() {
             {t({ en: 'Password', bn: 'পাসওয়ার্ড' })}
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </label>
-          {error && <div className="err">{error}</div>}
+          {error && <div className="err" role="alert">{t(errorText(error))}</div>}
           <button className="btn primary" type="submit" disabled={busy}>
             {busy ? t({ en: 'Logging in…', bn: 'লগ ইন হচ্ছে…' }) : t({ en: 'Log in', bn: 'লগ ইন' })}
           </button>

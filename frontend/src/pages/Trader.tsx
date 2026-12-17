@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useLang } from '../i18n';
+import { errorText, toBanglaDigits, useLang, type Txt } from '../i18n';
 import { api } from '../api/endpoints';
 import type { Commodity, CreatedMovement, Movement, StockItem, TraderProfile } from '../api/types';
 import { Card, Tag } from '../components/Ui';
 import Loading from '../components/Loading';
 import ErrorBox from '../components/ErrorBox';
+import { DISTRICT_BN } from '../districts';
 import { useAuth } from '../auth/AuthContext';
 
 function newLotId() {
@@ -57,7 +58,7 @@ export default function Trader() {
   const [party, setParty] = useState('');
   const [lot, setLot] = useState('');
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState<Txt | null>(null); // both languages, so it follows the language button
   const [receipt, setReceipt] = useState<CreatedMovement | null>(null);
 
   const load = useCallback(async () => {
@@ -90,19 +91,17 @@ export default function Trader() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setFormError('');
+    setFormError(null);
     const q = Number(qty);
     if (!q || q <= 0) {
-      setFormError(t({ en: 'Enter a quantity above 0.', bn: '০-এর বেশি পরিমাণ লিখুন।' }));
+      setFormError({ en: 'Enter a quantity above 0.', bn: '০-এর বেশি পরিমাণ লিখুন।' });
       return;
     }
     if (dir === 'out' && q > stockOf(commodity)) {
-      setFormError(
-        t({
-          en: `You only hold ${stockOf(commodity)} t of this item.`,
-          bn: `আপনার কাছে এই পণ্যের মাত্র ${n(stockOf(commodity))} টন আছে।`,
-        }),
-      );
+      setFormError({
+        en: `You only hold ${stockOf(commodity)} t of this item.`,
+        bn: `আপনার কাছে এই পণ্যের মাত্র ${toBanglaDigits(String(stockOf(commodity)))} টন আছে।`,
+      });
       return;
     }
     setSaving(true);
@@ -123,7 +122,7 @@ export default function Trader() {
       setStock(s);
       setLedger(m);
     } catch (err) {
-      setFormError((err as Error).message);
+      setFormError(errorText((err as Error).message));
     } finally {
       setSaving(false);
     }
@@ -141,7 +140,7 @@ export default function Trader() {
           <div className="kicker">{t({ en: 'Trader portal · free for data contributors', bn: 'ব্যবসায়ী পোর্টাল · তথ্যদাতাদের জন্য বিনামূল্যে' })}</div>
           <h1 className="h1">{profile?.name}</h1>
           <div className="muted">
-            {profile && t(HOLDER_TYPE[profile.holderType])} · {profile?.district}, {lang === 'bn' ? profile?.divisionBn : profile?.divisionEn} ·{' '}
+            {profile && t(HOLDER_TYPE[profile.holderType])} · {profile && t({ en: profile.district, bn: DISTRICT_BN[profile.district] ?? profile.district })}, {lang === 'bn' ? profile?.divisionBn : profile?.divisionEn} ·{' '}
             {t({ en: 'Licence', bn: 'লাইসেন্স' })} {profile?.licenceNo}
           </div>
         </div>
@@ -210,7 +209,7 @@ export default function Trader() {
               </label>
               <label>
                 {t({ en: 'Quantity (tonnes)', bn: 'পরিমাণ (টন)' })}
-                <input type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" />
+                <input type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={n(0)} />
               </label>
             </div>
 
@@ -219,7 +218,7 @@ export default function Trader() {
               <input value={party} onChange={(e) => setParty(e.target.value)} placeholder={t({ en: 'e.g. Pabna farmer cluster #12', bn: 'যেমন: পাবনা কৃষক ক্লাস্টার #১২' })} />
             </label>
 
-            {formError && <div className="err">{formError}</div>}
+            {formError && <div className="err" role="alert">{t(formError)}</div>}
             <button className="btn primary" type="submit" disabled={saving}>
               {saving ? t({ en: 'Saving…', bn: 'সংরক্ষণ হচ্ছে…' }) : t({ en: 'Save to ledger', bn: 'খতিয়ানে সংরক্ষণ' })}
             </button>
