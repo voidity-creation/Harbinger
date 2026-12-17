@@ -1,0 +1,11 @@
+/* Outlook row of the live dashboard: forecast, divisions, prices. */
+.ol { grid-template-columns: repeat(3, 1fr); margin-top: 18px; align-items: start; }
+.ol h3 { font-size: 16px; }
+.ol-row { grid-template-columns: 92px 1fr 40px; }
+.ol-row b { color: var(--ink); }
+.ol-track { position: relative; }
+.ol-track i { position: absolute; left: 0; top: 0; }
+.ol-pale { opacity: 0.35; }
+.ol-legend { flex-wrap: wrap; gap: 8px 14px; }
+.ol-legend .ol-key { background: var(--mute); }
+@media (max-width: 1100px) { .ol { grid-template-columns: 1fr; } }

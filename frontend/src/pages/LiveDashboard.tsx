@@ -4,6 +4,7 @@ import type { AlertItem, Commodity, OverviewItem, RadarEvent, RadarImpact, Simul
 import AlertList from '../components/shock/AlertList';
 import Radar from '../components/shock/Radar';
 import Simulator from '../components/shock/Simulator';
+import Outlook from '../components/dashboard/Outlook';
 import ReportsPanel from '../components/reports/ReportsPanel';
 import '../components/shock/shock.css';
 import ErrorBox from '../components/ErrorBox';
@@ -116,6 +117,8 @@ export default function LiveDashboard() {
           );
         })}
       </div>
+
+      {current && <Outlook commodity={current} shocked={data.overview.some((o) => o.commodityId === current.id && !!o.activeShock && !o.activeShock.simulated)} refresh={data} />}
 
       <div className="grid sk-main">
         {current && (
