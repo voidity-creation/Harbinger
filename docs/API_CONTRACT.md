@@ -21,7 +21,8 @@ Roles: `regulator`, `trader`, `citizen` (public routes need no login).
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/dashboard/overview` | `[{ "commodityId", "stockT", "pipelineT", "daysOfSupply", "status": "stable"\|"watch"\|"shock", "forecastGapDays"? }]` |
-| GET | `/dashboard/divisions?commodity=sugar` | `[{ "divisionId", "nameEn", "nameBn", "daysOfSupply" }]` |
+| GET | `/dashboard/divisions?commodity=sugar` | `[{ "divisionId", "nameEn", "nameBn", "stockT", "stockDays", "daysOfSupply" }]` (stockDays = stock only, daysOfSupply = with imports on the way) |
+| GET | `/forecasts/latest?commodity=sugar` | `{ "gapDate", "mape", "createdAt", "points": [{ "date", "value", "lower", "upper" }] }`, 404 until the hourly job has run |
 | GET | `/prices?commodity=sugar&weeks=12` | `[{ "weekStart": "2026-09-14", "wholesale": 121, "retail": 126 }]` |
 | GET | `/alerts?status=open` | `[{ "id", "type": "hoarding"\|"release"\|"import", "level": "red"\|"amber", "commodityId", "holderId"?, "title", "body", "confidence"?, "reasons": [] , "createdAt" }]` |
 | POST | `/alerts/:id/action` | body `{ "action": "send_dncrp"\|"approve_release"\|"dismiss" }` → updated alert |
@@ -47,6 +48,8 @@ Roles: `regulator`, `trader`, `citizen` (public routes need no login).
 | GET | `/public/divisions` | – | `[{ "id", "nameEn", "nameBn" }]` |
 | GET | `/public/rumour?commodity=sugar` | – | `{ "commodityId", "daysOfSupply", "status", "officialEvent": null\|{ "eventType", "country", "headline", "reportedAt" } }` |
 | POST | `/public/reports` | `{ "divisionId", "commodityId", "pricePaid" }` | 201 `{ "accepted": true, "overBy": 9, "fairPriceMin", "fairPriceMax", "typicalInDivision" }`. 400 bad input, 429 too many |
+
+`/trader/stock`: `forecastDemandT14d` = average daily sales of the last 4 weeks x 14 (simple rule, not AI), null with too little history.
 
 ## Citizen reports (role: regulator)
 | Method | Path | Returns |

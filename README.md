@@ -24,7 +24,7 @@ This repository currently contains **only the static frontend mockup and documen
 |---|---|---|
 | `#/` | Landing page | Problem, how it works, links to each view |
 | `#/dashboard` | **Regulator dashboard** | Days of supply per commodity and division, price trend, alerts, and the **"Simulate export ban"** demo |
-| `#/trader` | Trader stock entry | Log stock in/out with a lot ID ("Scan QR"), get a digital stock receipt, see your ledger |
+| `#/trader` | Trader stock entry | Log stock in/out, get a digital stock receipt, see your ledger and an estimate of your next 14 days of sales |
 | `#/barometer` | Public Bazaar Barometer | Days of supply, fair price range, rumour check, report overcharging |
 
 Every screen has an **English / বাংলা** toggle and works on phones and desktops.
