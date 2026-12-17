@@ -1,0 +1,21 @@
+/* Citizen reports: regulator panel and live barometer (Dec 18). Uses the colours defined in styles.css. */
+.rp { margin-top: 18px; }
+.rp-main { display: grid; grid-template-columns: 1.7fr 1fr; gap: 30px; margin-top: 4px; }
+.rp-rows { margin-top: 8px; }
+.rp-row { display: grid; grid-template-columns: 96px minmax(60px, 1fr) 30px minmax(170px, 1.2fr); gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; color: var(--mute); }
+.rp-row b { text-align: right; color: var(--ink); }
+.rp-info { font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rp-latest { list-style: none; }
+.rp-latest li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--mute); }
+.rp-latest li:last-child { border-bottom: 0; }
+.rp-latest small { font-weight: 500; color: var(--dim); }
+.lb-count { font-size: 13px; color: var(--a); }
+.lb-quote { display: block; margin-top: 8px; font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
+.answer.warn { border-left-color: var(--a); }
+.chip:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .rp-main { grid-template-columns: 1fr; gap: 18px; }
+  .rp-row { grid-template-columns: 88px 1fr 28px; }
+  .rp-info { grid-column: 2 / -1; margin-top: -4px; }
+  .rp-info:empty { display: none; }
+}

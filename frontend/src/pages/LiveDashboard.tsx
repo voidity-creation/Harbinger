@@ -4,6 +4,7 @@ import type { AlertItem, Commodity, OverviewItem, RadarEvent, RadarImpact, Simul
 import AlertList from '../components/shock/AlertList';
 import Radar from '../components/shock/Radar';
 import Simulator from '../components/shock/Simulator';
+import ReportsPanel from '../components/reports/ReportsPanel';
 import '../components/shock/shock.css';
 import ErrorBox from '../components/ErrorBox';
 import Loading from '../components/Loading';
@@ -79,8 +80,8 @@ export default function LiveDashboard() {
           <div className="radar-dot" />
           <div>
             <div className="radar-h">{t({ en: 'ACTIVE SHOCK', bn: 'সক্রিয় শক' })}</div>
-            <div className="radar-q">{shock.title}</div>
-            <div className="radar-s">{shock.body}</div>
+            <div className="radar-q">{t({ en: shock.title, bn: shock.titleBn })}</div>
+            <div className="radar-s">{t({ en: shock.body, bn: shock.bodyBn })}</div>
           </div>
         </div>
       ))}
@@ -132,6 +133,8 @@ export default function LiveDashboard() {
         )}
         <Radar events={data.events} commodities={data.commodities} onImpact={onImpact} />
       </div>
+
+      {current && <ReportsPanel commodity={current} refresh={data} />}
 
       <AlertList alerts={data.alerts} onChanged={load} />
     </div>

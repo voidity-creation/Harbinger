@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import LiveDashboard from './pages/LiveDashboard';
 import Trader from './pages/Trader';
 import Barometer from './pages/Barometer';
+import LiveBarometer from './pages/LiveBarometer';
 import { useLang } from './i18n';
 import LoginPage from './auth/LoginPage';
 import RequireRole from './auth/RequireRole';
@@ -55,7 +56,7 @@ export default function App() {
             </RequireRole>
           )}
           {route === 'login' && <LoginPage />}
-          {route === 'barometer' && <Barometer />}
+          {route === 'barometer' && (USE_MOCK ? <Barometer /> : <LiveBarometer />)}
         </main>
         <footer className="foot">
           <span>
