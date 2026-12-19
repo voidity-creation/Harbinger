@@ -1,0 +1,58 @@
+name: Set up database
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "This WIPES the database and refills it with demo data. Type RESET to continue."
+        required: true
+        default: ""
+
+jobs:
+  setup:
+    if: ${{ github.event.inputs.confirm == 'RESET' }}
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check the secret is set
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add the DATABASE_URL secret first (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: Create tables and reference data
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/reset.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/run_all.sql
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate synthetic data
+        working-directory: ai-service
+        run: |
+          pip install "psycopg[binary]>=3.1,<4"
+          python -m data_gen.generate
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Create demo logins
+        working-directory: backend
+        env:
+          DB_SSL: "true"
+        run: |
+          npm ci
+          npm run seed:demo
+
+      - name: Check
+        run: psql "$DATABASE_URL" -c "SELECT * FROM v_national_supply;"
