@@ -152,7 +152,7 @@ export default function Trader() {
       <div className="grid trader-main">
         <Card>
           <h3>{t({ en: 'Log a stock movement', bn: 'মজুদ চলাচল লিখুন' })}</h3>
-          <form onSubmit={submit} className="form">
+          <form onSubmit={submit} className="form" autoComplete="off">
             <div className="seg">
               <button type="button" className={dir === 'in' ? 'on in' : ''} onClick={() => setDir('in')}>
                 ↓ {t({ en: 'Stock in', bn: 'মজুদ প্রবেশ' })}
@@ -164,7 +164,7 @@ export default function Trader() {
 
             <label>
               {t({ en: 'Lot ID', bn: 'লট আইডি' })}
-              <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder={t({ en: 'Leave empty to auto-generate', bn: 'খালি রাখলে নিজে তৈরি হবে' })} />
+              <input value={lot} onChange={(e) => setLot(e.target.value)} autoComplete="off" placeholder={t({ en: 'Leave empty to auto-generate', bn: 'খালি রাখলে নিজে তৈরি হবে' })} />
             </label>
 
             <div className="row2">
@@ -180,13 +180,13 @@ export default function Trader() {
               </label>
               <label>
                 {t({ en: 'Quantity (tonnes)', bn: 'পরিমাণ (টন)' })}
-                <input type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={n(0)} />
+                <input type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} autoComplete="off" placeholder={n(0)} />
               </label>
             </div>
 
             <label>
               {dir === 'in' ? t({ en: 'Received from', bn: 'যার কাছ থেকে পেয়েছেন' }) : t({ en: 'Sold / sent to', bn: 'যার কাছে বিক্রি / পাঠিয়েছেন' })}
-              <input value={party} onChange={(e) => setParty(e.target.value)} placeholder={t({ en: 'e.g. Pabna farmer cluster #12', bn: 'যেমন: পাবনা কৃষক ক্লাস্টার #১২' })} />
+              <input value={party} onChange={(e) => setParty(e.target.value)} autoComplete="off" placeholder={t({ en: 'e.g. Pabna farmer cluster #12', bn: 'যেমন: পাবনা কৃষক ক্লাস্টার #১২' })} />
             </label>
 
             {formError && <div className="err" role="alert">{t(formError)}</div>}

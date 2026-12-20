@@ -9,17 +9,25 @@ export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false';
 
 const TOKEN_KEY = 'bp-token';
 
+// The login lives in sessionStorage: it survives a page refresh but is forgotten when the tab or browser
+// is closed, so the next visit starts logged out. Older versions kept it in localStorage (forever): remove that copy.
+try {
+  localStorage.removeItem(TOKEN_KEY);
+} catch {
+  /* storage not available */
+}
+
 export function getToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
 }
 export function setToken(token: string | null) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
     /* storage not available: token lives only until the page reloads */
   }
